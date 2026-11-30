@@ -635,3 +635,27 @@ When the state outgrows the browser's localStorage (about 5 MB) the header
 shows **kept in IndexedDB only**: that is fine, IndexedDB holds it and
 Publish works as usual, but clearing the site's data would lose what is not
 published.
+
+## Customer logos on special make works orders
+
+Since 30 Nov 2026 the PM can put the customer's logo image on a special make
+works order after it is raised: open the card's Contents panel, type a name
+for the logo, **Upload logo image**. The image is shrunk to a thumbnail
+(longest side 360px) and kept against the customer in `custLogos` in
+`data.json` (`id, cust, name, place, file, addedAt` - the same shape as the
+EMB planner's logo memory, so the two can share a library). The works order
+carries the logo ids in `sm.logoIds`. The logo shows on the card, the special
+makes list, the Embroidery tab and the printed works order (a *Customer
+artwork* row under the sales order's logo lines). The next special make for
+the same customer (by customer name) offers the saved logos under *Saved for*
+- one click adds one; ✕ takes it off that works order; ✕ on a saved logo
+forgets it for the customer (a works order already carrying it keeps it).
+Publish to share the library; the viewer sees the images and no controls.
+
+Same date, the sales order logo lines: a line whose quantity is **over** the
+block of garments it would cover is no longer shared with that block - it
+counts garments the sheet does not show (a stock jacket above it), so it is
+theirs. Order 118344's two "5 x" lines for a stock jacket had landed on the
+4-unit Cheshire works order below them as "each garment". A line the garment
+already carries word for word is not added a second time from a shared block,
+and "5 x 52'' - Name" reads as a name line like "2 - 42" - Name".
