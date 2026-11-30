@@ -440,9 +440,10 @@ this morning is in the plan straight away:
 - **Week cells coloured by how full they are** (30 Nov 2026, Luke): green up
   to 85%, orange over 85%, red at 95% or more; the &#9888; still marks a week
   where a line finishes late. Before, red meant late and amber meant full.
-- **Filter by date** (30 Nov 2026) beside the search box: pick Needed by or
-  Promised and a from/to range (either end open) and every list shows only
-  the lines in it; Clear dates puts them back. Nothing is saved.
+- **Sort by Needed by or Promised** (30 Nov 2026) beside the search box:
+  every list (Ready to issue, each machinist, Priority list) in that date
+  order, earliest first; click again for latest first; Plan order puts the
+  plan's own order back. Nothing is saved.
 - **Clear all issued work** (27 Nov 2026) in the tab header takes every
   line off every machinist (pins, hand order and shares) so the PM can start
   afresh from Ready to issue; done marks stay. The old plan is kept on the
