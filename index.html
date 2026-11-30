@@ -1743,7 +1743,7 @@ function renderWOCards(){
       +'<div style="font-size:10.5px;color:#1F3245;font-weight:700;margin-top:2px">'+esc(wo.items.slice(0,3).map(function(it){ return it.code; }).join(', ')+(wo.items.length>3?' +'+(wo.items.length-3)+' more':''))+'</div>'
       +(wo.sm?'<div style="font-size:10px;color:#6b7280;margin-top:2px">'+esc(smCustomerFor(wo.sm, wo.items[0]&&wo.items[0].code))
         +(noTpl?' &middot; <span style="color:#b45309;font-weight:700">no print template</span>':'')+'</div>'
-        +smLogoHtml(wo,'woc-logo')
+        +smLogoHtml(wo,'woc-logo')+smLogoImgsHtml(wo,'card')
         // a stock works order says so too: before, only a special make's card
         // carried the warning and a stock one found out at the print button
         :(noTpl?'<div style="font-size:10px;color:#b45309;font-weight:700;margin-top:2px">no print template'+(wo.items.length>1?' for '+noTpl+' of '+wo.items.length:'')+'</div>':''))
@@ -1786,7 +1786,7 @@ function openWOModal(i){
   document.getElementById('woModalMeta').innerHTML=
     dateH+' &nbsp;|&nbsp; '
     +'<strong>'+wo.items.length+'</strong> SKU(s) &nbsp;|&nbsp; <strong>'+tot.toLocaleString()+'</strong> units total'
-    +(printedH?' &nbsp;|&nbsp; '+printedH:'')+splitH+smDocMeta(wo)+demandModalH(wo);
+    +(printedH?' &nbsp;|&nbsp; '+printedH:'')+splitH+smDocMeta(wo)+demandModalH(wo)+smLogoModalH(wo,i);
   var body=document.getElementById('woModalBody');
   body.innerHTML=wo.items.map(function(it, j){
     var r=rows.find(function(x){return x.code===it.code;});
@@ -2153,6 +2153,8 @@ function printWOP(ref, code, qty, due, sm, opts){
        and text lines entered under this garment, printed right here where the
        machinist reads Embroidery: Yes. */
     +logo.map(function(n){ var q=smNoteQty(n); return '<tr><th>'+e(smNoteLabel(n))+(q?' &middot; '+e(q):'')+'</th><td colspan="3" style="background:#FFF8E1;font-weight:700">'+e(n.desc)+'</td></tr>'; }).join('')
+    /* the customer's logo image the PM put on the works order (30 Nov 2026) */
+    +(sm ? smLogoPrintRows(sm, e) : '')
     /* A stock works order raised against demand: the open sales orders for
        the code, the ones this works order covers in bold (Luke, 9 Oct 2026) */
     +(sm ? '' : demandPrintRows(ref, code, e))
@@ -3065,7 +3067,7 @@ function fetchShared(cb){
       // imported works order data, and an editor whose browser had been cleared
       // would fall through to here and then republish with all of it wiped.
       smSeen=s.smSeen||{}; smNotes=s.smNotes||{}; smParts=s.smParts||{};
-      smPending=s.smPending||[]; smDropped=s.smDropped||[]; smMade=s.smMade||[]; smDocs=s.smDocs||{};
+      smPending=s.smPending||[]; smDropped=s.smDropped||[]; smMade=s.smMade||[]; smDocs=s.smDocs||{}; custLogos=s.custLogos||[];
       styleEdits=s.styleEdits||{}; chartEdits=s.chartEdits||{}; chartColEdits=s.chartColEdits||{};
       bufSnaps=s.bufSnaps||[]; fabStock=s.fabStock||{rows:{},pastedAt:''}; fabricOverrides=s.fabricOverrides||{}; layOverrides=s.layOverrides||{};
       // The sales orders behind On SOP: published, but until 19 Oct 2026 never
@@ -3215,7 +3217,7 @@ function pubNoToken(){
 function pubB64(s){ return btoa(unescape(encodeURIComponent(s))); }
 function publishState(){
   return JSON.stringify({rows:rows,WOs:WOs,completedWOs:completedWOs,
-    smSeen:smSeen,smNotes:smNotes,smParts:smParts,smPending:smPending,smDropped:smDropped,smMade:smMade,smDocs:smDocs,bufSnaps:bufSnaps,styleEdits:styleEdits,chartEdits:chartEdits,chartColEdits:chartColEdits,fabStock:fabStock,fabricOverrides:fabricOverrides,layOverrides:layOverrides,bufWeeks:bufWeeks,sopDemand:sopDemand,stdCosts:stdCosts,jkPlan:jkPlan,
+    smSeen:smSeen,smNotes:smNotes,smParts:smParts,smPending:smPending,smDropped:smDropped,smMade:smMade,smDocs:smDocs,custLogos:custLogos,bufSnaps:bufSnaps,styleEdits:styleEdits,chartEdits:chartEdits,chartColEdits:chartColEdits,fabStock:fabStock,fabricOverrides:fabricOverrides,layOverrides:layOverrides,bufWeeks:bufWeeks,sopDemand:sopDemand,stdCosts:stdCosts,jkPlan:jkPlan,
     savedAt:new Date().toISOString()});
 }
 function publishDownload(json, why){
@@ -3797,7 +3799,7 @@ function saveState(){
   var json='', ts=new Date().toISOString();
   try{
     json=JSON.stringify({rows:rows,WOs:WOs,completedWOs:completedWOs,
-      smSeen:smSeen,smNotes:smNotes,smParts:smParts,smPending:smPending,smDropped:smDropped,smMade:smMade,smDocs:smDocs,bufSnaps:bufSnaps,styleEdits:styleEdits,chartEdits:chartEdits,chartColEdits:chartColEdits,fabStock:fabStock,fabricOverrides:fabricOverrides,layOverrides:layOverrides,bufWeeks:bufWeeks,sopDemand:sopDemand,stdCosts:stdCosts,jkPlan:jkPlan,
+      smSeen:smSeen,smNotes:smNotes,smParts:smParts,smPending:smPending,smDropped:smDropped,smMade:smMade,smDocs:smDocs,custLogos:custLogos,bufSnaps:bufSnaps,styleEdits:styleEdits,chartEdits:chartEdits,chartColEdits:chartColEdits,fabStock:fabStock,fabricOverrides:fabricOverrides,layOverrides:layOverrides,bufWeeks:bufWeeks,sopDemand:sopDemand,stdCosts:stdCosts,jkPlan:jkPlan,
       savedAt:ts});
   }catch(e){ console.log('Save failed:',e); saveFailed('could not serialise'); return; }
   var behind=stateBehind(); if(behind){ saveRefused(behind); return; }
@@ -3833,7 +3835,7 @@ function applyState(s){
     // Special makes stand alone - restore them even when no buffer data is loaded,
     // otherwise a paste of specials would be lost on the next refresh.
     smSeen=s.smSeen||{}; smNotes=s.smNotes||{}; smParts=s.smParts||{}; smReview=s.smReview||[];
-    smPending=s.smPending||[]; smDropped=s.smDropped||[]; smMade=s.smMade||[]; smDocs=s.smDocs||{}; bufSnaps=s.bufSnaps||[]; styleEdits=s.styleEdits||{}; chartEdits=s.chartEdits||{}; chartColEdits=s.chartColEdits||{}; fabStock=s.fabStock||{rows:{},pastedAt:''}; fabricOverrides=s.fabricOverrides||{}; layOverrides=s.layOverrides||{};
+    smPending=s.smPending||[]; smDropped=s.smDropped||[]; smMade=s.smMade||[]; smDocs=s.smDocs||{}; custLogos=s.custLogos||[]; bufSnaps=s.bufSnaps||[]; styleEdits=s.styleEdits||{}; chartEdits=s.chartEdits||{}; chartColEdits=s.chartColEdits||{}; fabStock=s.fabStock||{rows:{},pastedAt:''}; fabricOverrides=s.fabricOverrides||{}; layOverrides=s.layOverrides||{};
     // Anything left in the old review list becomes a queue item needing a decision.
     (s.smReview||[]).forEach(function(o){
       if(!smSeen[o.key] && !smPending.some(function(p){return p.key===o.key;})) smPending.push(o);
@@ -3894,7 +3896,7 @@ function clearAll(){ if(!IS_EDITOR) return;
     localStorage.removeItem('tibard_production'); try{ localStorage.removeItem(AT_KEY); }catch(e){}
     try{ idbOpen(function(db){ if(!db) return; try{ db.transaction(IDB_STORE,'readwrite').objectStore(IDB_STORE).delete('state'); }catch(e){} }); }catch(e){}
     rows=[];WOs=[];completedWOs=[];
-    smSeen={};smNotes={};smParts={};smPending=[];smDropped=[];smMade=[];smDocs={};bufSnaps=[];styleEdits={};chartEdits={};chartColEdits={};fabStock={rows:{},pastedAt:''};fabricOverrides={};layOverrides={}; stdCosts=stdCostDefault(); stdCostRender();
+    smSeen={};smNotes={};smParts={};smPending=[];smDropped=[];smMade=[];smDocs={};custLogos=[];bufSnaps=[];styleEdits={};chartEdits={};chartColEdits={};fabStock={rows:{},pastedAt:''};fabricOverrides={};layOverrides={}; stdCosts=stdCostDefault(); stdCostRender();
     document.getElementById('dataWrap').classList.add('hidden');
     document.getElementById('uzone').classList.remove('hidden');
     document.getElementById('lastUpdated').textContent='';
@@ -4381,7 +4383,8 @@ function smKeepNotes(lines){
 //     second block of eleven other garments with its own three lines.
 // Each shared note carries covers:[fromSeq,toSeq]; smLogoFor gives it to
 // every works order whose line sequence falls inside.
-function smNameLine(desc){ return /^\s*\d+\s*-\s*\d+\s*"?\s*-/.test(desc||''); }
+// "2 - 42\" - Rees Smith" and "5 x 52'' - Alan Mercer" alike: a count, a size, a name
+function smNameLine(desc){ return /^\s*\d+\s*[-x\u00d7]\s*\d+\s*['"]*\s*-/i.test(desc||''); }
 function smSharedNotes(ls, out, prev, here){
   var gq={}; ls.forEach(function(o){ if(o.cat.indexOf('NOTE')!==0) gq[o.key]=o.qty||0; });
   var byKey={}; out.forEach(function(n){ byKey[n.key]=n; });
@@ -4421,7 +4424,13 @@ function smSharedNotes(ls, out, prev, here){
       // under the old numbering must still find its logo
       var keys=[]; ls.forEach(function(o){ if(o.cat.indexOf('NOTE')!==0 && o.seq>=covers[0] && o.seq<=covers[1]) keys.push(o.key); });
       g.notes.forEach(function(n){ var q=n.qty||0;
-        if(!sum || Math.abs(q-sum)>Math.max(1, 0.1*sum)){ delete n.shared; delete n.covers; delete n.coverKeys; changed=true; }
+        // under the block by one (or 10%) is a jacket without the logo; OVER
+        // the block means the line counts garments the sheet does not show
+        // (a stock jacket above it, despatched or stock held) - it is theirs,
+        // not this block's. Order 118344: "5 x" lines for a 5-unit stock
+        // jacket landed on the 4-unit Cheshire below them (30 Nov 2026).
+        var tol=Math.max(1, 0.1*sum);
+        if(!sum || (q<sum && sum-q>tol) || (q>sum && q-sum>0.1*sum)){ delete n.shared; delete n.covers; delete n.coverKeys; changed=true; }
         else { n.covers=covers; n.coverKeys=keys; } });
     });
     if(!changed) break;
@@ -4470,6 +4479,10 @@ function smLogoFor(sm, code, withOff){
     if(n.coverKeys) return n.coverKeys.indexOf(sm.lineKey)>=0;                 // by line key: survives Sage renumbering the lines
     return seq!=null && seq>=n.covers[0] && seq<=n.covers[1]; });            // notes kept before the keys were recorded
   var own=all.filter(function(n){ return n.forKey===sm.lineKey && !(n.shared && n.covers); });
+  // a shared line this garment already has under it word for word is the
+  // other block's copy, not a second application of the same logo
+  var ownDesc={}; own.forEach(function(n){ ownDesc[(n.desc||'').trim().toLowerCase()]=1; });
+  shared=shared.filter(function(n){ return !ownDesc[(n.desc||'').trim().toLowerCase()]; });
   var list=shared.concat(own);   // the logos every jacket carries first, then this line's own names
   return withOff ? list : list.filter(function(n){ return off.indexOf(n.key)<0; });
 }
@@ -4488,6 +4501,104 @@ function smLogoToggle(ref, key){
   var off=wo.sm.logoOff||[], i=off.indexOf(key);
   if(i>=0) off.splice(i,1); else off.push(key);
   wo.sm.logoOff=off; saveState(); renderWOCards(); refreshWOModal(); smRender();
+}
+// ── customer logos on a special make ────────────────────────────────────
+// A stock style's embroidery comes from the sales order's lines as words
+// only; the artwork itself lives with the embroidery room. Since 30 Nov
+// 2026 the PM can put the logo image on a special make works order after
+// it is raised (the card's Contents panel), and the image is kept against
+// the customer so the next order for them offers it with one click. The
+// library is published in data.json (custLogos) so every PC sees it; each
+// image is shrunk to a thumbnail (longest side 360px) to keep the file
+// small. Record shape follows the EMB planner's logo memory - name, cust,
+// place, file (the image as a data URL) - so the two can share a library.
+var custLogos=[];   // [{id, cust, name, place, file, addedAt}]
+function smLogoCustKey(sm){ return ((sm&&(sm.custName||sm.customer))||'').trim().toLowerCase(); }
+function smLogoLib(sm){ var k=smLogoCustKey(sm); return k ? custLogos.filter(function(l){ return (l.cust||'').trim().toLowerCase()===k; }) : []; }
+function smLogoById(id){ return custLogos.filter(function(l){ return l.id===id; })[0]||null; }
+// the logos attached to one works order, in the order they were added
+function smLogoImgs(sm){ return ((sm&&sm.logoIds)||[]).map(smLogoById).filter(Boolean); }
+function smLogoShrink(file, cb){
+  var rd=new FileReader();
+  rd.onload=function(){ var img=new Image();
+    img.onload=function(){ var MAX=360, w=img.width, h=img.height, k=Math.min(1, MAX/Math.max(w,h,1));
+      var c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*k)); c.height=Math.max(1,Math.round(h*k));
+      var cx=c.getContext('2d'); cx.drawImage(img,0,0,c.width,c.height);
+      var out=c.toDataURL('image/png');
+      if(out.length>60000){ cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height); cx.drawImage(img,0,0,c.width,c.height); out=c.toDataURL('image/jpeg',0.82); }
+      cb(out); };
+    img.onerror=function(){ cb(null); };
+    img.src=rd.result; };
+  rd.onerror=function(){ cb(null); };
+  rd.readAsDataURL(file);
+}
+function smLogoUpload(inp, ref){
+  if(!IS_EDITOR) return;
+  var wo=WOs.filter(function(w){ return w.ref===ref; })[0]; var f=inp.files&&inp.files[0]; if(!wo || !wo.sm || !f) return;
+  var nameEl=document.getElementById('smLogoName'); var cust=(wo.sm.custName||wo.sm.customer||'').trim();
+  var name=((nameEl&&nameEl.value)||'').trim() || (cust?cust+' logo':'Logo');
+  smLogoShrink(f, function(data){
+    if(!data){ alert('That file could not be read as an image.'); return; }
+    var l={id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), cust:cust, name:name, place:'', file:data, addedAt:d2s(now())};
+    custLogos.push(l); smLogoAttach(ref, l.id);
+  });
+}
+function smLogoAttach(ref, id){
+  if(!IS_EDITOR) return;
+  var wo=WOs.filter(function(w){ return w.ref===ref; })[0]; if(!wo || !wo.sm || !smLogoById(id)) return;
+  var ids=wo.sm.logoIds||[]; if(ids.indexOf(id)<0) ids.push(id); wo.sm.logoIds=ids;
+  saveState(); renderWOCards(); refreshWOModal(); smRender();
+}
+function smLogoDetach(ref, id){
+  if(!IS_EDITOR) return;
+  var wo=WOs.filter(function(w){ return w.ref===ref; })[0]; if(!wo || !wo.sm) return;
+  wo.sm.logoIds=(wo.sm.logoIds||[]).filter(function(x){ return x!==id; }); if(!wo.sm.logoIds.length) delete wo.sm.logoIds;
+  saveState(); renderWOCards(); refreshWOModal(); smRender();
+}
+// take a logo out of the customer's library (it stays on any works order
+// that already carries it until that one is completed)
+function smLogoForget(id){
+  if(!IS_EDITOR) return; var l=smLogoById(id); if(!l) return;
+  if(!confirm('Forget "'+l.name+'" for '+(l.cust||'this customer')+'? It will not be offered on their next order.')) return;
+  custLogos=custLogos.filter(function(x){ return x.id!==id; });
+  saveState(); renderWOCards(); refreshWOModal();
+}
+// thumbnails of the logos on a works order - the card, the special makes list, the EMB tab
+function smLogoImgsHtml(wo, cls){
+  var imgs=smLogoImgs(wo&&wo.sm); if(!imgs.length) return '';
+  var h=cls==='card'?20:36;
+  return '<div class="sm-logoimgs" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;align-items:center">'
+    +imgs.map(function(l){ return '<img src="'+l.file+'" alt="'+esc(l.name)+'" title="'+esc(l.name)+'" style="max-height:'+h+'px;max-width:'+(h*3)+'px;border:1px solid #e5e7eb;border-radius:3px;background:#fff;padding:1px">'; }).join('')+'</div>';
+}
+// the Contents panel block: the logos on this works order, the customer's
+// saved logos to add with a click, and the upload (editor only)
+function smLogoModalH(wo, i){
+  if(!wo || !wo.sm) return '';
+  var on=smLogoImgs(wo.sm), lib=smLogoLib(wo.sm), onIds=(wo.sm.logoIds||[]);
+  var h='<div id="woModalLogos" style="margin-top:8px;padding:8px 10px;background:#fffbeb;border-left:3px solid #f0b429;border-radius:0 6px 6px 0">'
+    +'<div style="font-weight:700;color:#92400e;font-size:12px">&#128444; Customer logo'+(on.length>1?'s':'')+'</div>';
+  if(on.length) h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+on.map(function(l){
+      return '<div style="text-align:center;font-size:10px;color:#374151"><img src="'+l.file+'" alt="'+esc(l.name)+'" style="max-height:70px;max-width:180px;border:1px solid #e5e7eb;border-radius:4px;background:#fff;padding:2px;display:block;margin:0 auto 2px">'+esc(l.name)
+        +(IS_EDITOR?' <a href="#" onclick="smLogoDetach(\''+esc(wo.ref)+'\',\''+esc(l.id)+'\');return false" style="color:#b91c1c;text-decoration:none" title="Take this logo off this works order">&#10005;</a>':'')+'</div>'; }).join('')+'</div>';
+  else h+='<div style="font-size:11px;color:#6b7280;margin-top:3px">No logo image on this works order'+(IS_EDITOR?' yet':'')+'.</div>';
+  if(IS_EDITOR){
+    var offer=lib.filter(function(l){ return onIds.indexOf(l.id)<0; });
+    if(offer.length) h+='<div style="font-size:11px;color:#374151;margin-top:8px"><b>Saved for '+esc(wo.sm.custName||wo.sm.customer||'this customer')+'</b> &mdash; click to add:</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'+offer.map(function(l){
+        return '<div style="text-align:center;font-size:10px;color:#374151"><img src="'+l.file+'" alt="'+esc(l.name)+'" title="Add '+esc(l.name)+' to this works order" onclick="smLogoAttach(\''+esc(wo.ref)+'\',\''+esc(l.id)+'\')" style="max-height:50px;max-width:140px;border:1px solid #c8d0df;border-radius:4px;background:#fff;padding:2px;cursor:pointer;display:block;margin:0 auto 2px">'+esc(l.name)
+          +' <a href="#" onclick="smLogoForget(\''+esc(l.id)+'\');return false" style="color:#9ca3af;text-decoration:none" title="Forget this logo for the customer">&#10005;</a></div>'; }).join('')+'</div>';
+    h+='<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:11px">'
+      +'<input type="text" id="smLogoName" placeholder="Logo name (e.g. '+esc((wo.sm.custName||wo.sm.customer||'Customer').slice(0,24))+' logo)" style="font-size:11px;padding:3px 6px;border:1px solid #c8d0df;border-radius:4px;min-width:200px">'
+      +'<label class="btn" style="font-size:11px;padding:3px 9px;cursor:pointer">&#8679; Upload logo image <input type="file" id="smLogoFile" accept="image/*" style="display:none" onchange="smLogoUpload(this,\''+esc(wo.ref)+'\')"></label>'
+      +'<span style="color:#6b7280">kept against the customer for their next order; shrunk to a thumbnail; publish to share it</span></div>';
+  }
+  return h+'</div>';
+}
+// the printed works order: the artwork under the sales order's logo lines
+function smLogoPrintRows(sm, e){
+  var imgs=smLogoImgs(sm); if(!imgs.length) return '';
+  return '<tr><th>Customer artwork</th><td colspan="3" style="text-align:center;vertical-align:middle">'
+    +imgs.map(function(l){ return '<span style="display:inline-block;margin:2px 8px;text-align:center;font-size:10px">'+'<img src="'+l.file+'" alt="'+e(l.name)+'" style="max-height:90px;max-width:220px;display:block;margin:0 auto 2px">'+e(l.name)+'</span>'; }).join('')+'</td></tr>';
 }
 // Which lines are words to be embroidered (a name, a title, a text line)
 // and which are logos: the embroidery team copies the words, the logos
@@ -4560,6 +4671,7 @@ function embRender(){
         +'<td>'+(r.words.length ? r.words.map(function(n){ return '<div class="emb-line"><span class="emb-txt">'+(n.qty&&!n.shared?'<b>'+n.qty+' &times;</b> ':'')+esc(n.desc)+'</span></div>'; }).join('') : '<div class="sm-sub" style="color:#9ca3af">no text lines - logos only</div>')
           +(r.brand?'<div class="sm-sub" style="margin-top:4px"><b>Record:</b> '+esc(r.brand)+'</div>':'')
           +(r.logos.length?'<div class="emb-logos">Logos: '+r.logos.map(function(n){ return esc(n.desc); }).join(' &middot; ')+'</div>':'')
+          +smLogoImgsHtml({sm:r.sm})
         +'</td></tr>'; }).join('')
     +'</tbody></table></div>';
   el.innerHTML=h;
@@ -5791,7 +5903,7 @@ function smRenderInner(){
             :smPrintable(r.code)?'<span class="sm-tag ok">ready to print</span>'
             :'<span class="sm-tag warn">no works order data</span>')
           +'<div class="sm-sub">'+esc(wo.sm.desc)+'</div>'
-          +smLogoHtml(wo)
+          +smLogoHtml(wo)+smLogoImgsHtml(wo)
           +'</td>'
           +'<td><strong>'+esc(smCustomerFor(wo.sm, r.code))+'</strong>'
             +(wo.sm.customer&&wo.sm.customer!==wo.sm.custName?'<div class="sm-sub">'+esc(wo.sm.customer)+'</div>':'')
