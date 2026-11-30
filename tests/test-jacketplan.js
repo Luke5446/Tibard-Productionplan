@@ -142,7 +142,15 @@ const path = require('path');
    (function(){ var k=jkPlan.staff[0]; k.only='OXFORD'; o.onlyDorset=jkCant(k,'OHCJSMDORSET3801'); o.onlyOxford=jkCant(k,'OHCJSMOXFORD4201'); delete k.only;
      jkAdoptAuto(); var jj=jkJobs(); jkSchedule(jj); var a=jj.filter(function(x){ return !x.ready; })[0]; var gone={id:'gone',name:'Gone Person',team:'jacket',monThu:450,fri:285,eff:85,from:'',last:'2026-11-20',hols:[]}; jkPlan.staff.push(gone); jkPlan.assign[a.key]=gone.id; var j2=jkJobs(); jkSchedule(j2); var a2=j2.filter(function(x){ return x.key===a.key; })[0];
      o.overflow=!a2.placed && a2.noTime===true && a2.whoName===gone.name; var j2b=jkJobs(); jkSchedule(j2b,'auto'); var a2b=j2b.filter(function(x){ return x.key===a.key; })[0]; o.overflowAuto=a2b.placed && a2b.who!==gone.id && a2b.overflow===gone.name; delete jkPlan.assign[a.key]; jkPlan.staff.pop();
-     jkAdoptAuto(); jkQ=a.ref; jkRender(); o.searchRows=document.querySelectorAll('#jkBody table.jk-list tbody tr[data-key]').length; o.searchNote=/lines match/.test(document.getElementById('jkBody').innerHTML); jkQ=''; jkRender(); })();
+     jkAdoptAuto(); jkQ=a.ref; jkRender(); o.searchRows=document.querySelectorAll('#jkBody table.jk-list tbody tr[data-key]').length; o.searchNote=/lines match/.test(document.getElementById('jkBody').innerHTML); jkQ=''; jkRender();
+     // the date filter (30 Nov 2026): Needed by in a range narrows every list; Promised uses the Promised column's date; Clear dates puts everything back
+     var jjAll=jkJobs(); jkSchedule(jjAll); var byAll=jjAll.filter(function(x){ return !x.ready && jkBy(x); });
+     var first=byAll.map(function(x){ return jkBy(x); }).sort()[0]; jkDF={open:true, field:'by', from:first, to:first}; jkRender();
+     var want=byAll.filter(function(x){ return jkBy(x)===first; }).length; o.dfRows=document.querySelectorAll('#jkBody table.jk-list tbody tr[data-key]').length; o.dfWant=want; o.dfNote=/lines match Needed by/.test(document.getElementById('jkBody').innerHTML) && /Clear dates/.test(document.getElementById('jkBody').innerHTML);
+     jkDF.field='promised'; jkDF.from='2026-12-15'; jkDF.to='2026-12-15'; jkRender(); o.dfProm=document.querySelectorAll('#jkBody table.jk-list tbody tr[data-key]').length; o.dfPromWant=jjAll.filter(function(x){ return !x.ready && x.soNewest==='2026-12-15'; }).length;
+     jkDFClear(); o.dfOff=!jkDFOn() && !/Clear dates/.test(document.getElementById('jkBody').innerHTML); jkDF.open=false; jkRender();
+     // week cells coloured by how full the week is: green to 85%, orange to 95%, red from 95%
+     var wk=document.getElementById('jkBody').innerHTML; o.wkGreen=/background:#bbf7d0/.test(wk); o.wkText=/green up to 85%, orange over 85%, red at 95% or more/.test(wk); })();
    // ticks: Print list prints only the ticked lines when any are ticked; ticks live on this PC and go when the line goes
    (function(){ localStorage.removeItem('tibard_jk_ticks'); jkTicks=null; jkAdoptAuto(); var jj=jkJobs(), sc=jkSchedule(jj); var s0=sc.staff.filter(function(x){ return sc.st[x.id].jobs.length>=2; })[0]||sc.staff.filter(function(x){ return sc.st[x.id].jobs.length; })[0];
      var js=sc.st[s0.id].jobs; jkToggle('s:'+s0.id); o.tickBoxes=document.querySelectorAll('#jkBody table[data-staff="'+s0.id+'"] input[type=checkbox]').length===js.length;
@@ -215,7 +223,7 @@ ck('a week cell opens that person\'s works orders with quantities, and closes ag
    WOs=[ {ref:'WO-A',due:'2026-12-11',createdAt:'2026-11-10',printed:true,items:[{code:'OHCJSMOXFORD4201',qty:30}]} ]; sopDemand={lines:[],pastedAt:null};
    recalcWOs(); recalcQtys(); jkLoad(null); (function(){ var jj=jkJobs(); jkSchedule(jj,'auto'); jj.forEach(function(j){ if(j.who) jkPlan.assign[j.key]=j.who; }); })(); smShowTab('jk');
    jkToggle('s:champa'); jkToggle('s:joanne'); jkToggle('s:jacqueline'); jkToggle('s:christineo'); jkToggle('s:diane');
-   return {rows:document.querySelectorAll('#jkBody table tbody tr').length, inputs:document.querySelectorAll('#jkBody input:not(#jkSearch), #jkBody select, #jkBody button').length, tiles:document.querySelectorAll('#jkBody .kpi-tile').length, who:/Champa|Joanne|Jacqueline|Christine|Diane/.test(document.getElementById('jkBody').textContent)};
+   return {rows:document.querySelectorAll('#jkBody table tbody tr').length, inputs:document.querySelectorAll('#jkBody input:not(#jkSearch):not([id^=jkDF_]), #jkBody select:not([id^=jkDF_]), #jkBody button:not(.jk-df)').length, tiles:document.querySelectorAll('#jkBody .kpi-tile').length, who:/Champa|Joanne|Jacqueline|Christine|Diane/.test(document.getElementById('jkBody').textContent)};
  });
  ck('viewer sees the plan with no controls', v.rows>=2 && v.inputs===0 && v.who, v);
  ck('a stock works order with a sales order on its code is judged against that promise', r.soStock===true && r.soShown===true, [r.soStock,r.soShown]);
@@ -228,6 +236,10 @@ ck('a week cell opens that person\'s works orders with quantities, and closes ag
  ck('Only sew keeps other styles off a trainee', r.onlyDorset===true && r.onlyOxford===false, [r.onlyDorset,r.onlyOxford]);
  ck('a pin to someone with no time left is flagged; the what-if moves it on', r.overflow===true && r.overflowAuto===true, [r.overflow,r.overflowAuto]);
  ck('search narrows the lists to the matching line', r.searchRows===1 && r.searchNote, [r.searchRows,r.searchNote]);
+ ck('date filter narrows the lists by Needed by', r.dfRows===r.dfWant && r.dfWant>0 && r.dfNote, [r.dfRows,r.dfWant,r.dfNote]);
+ ck('date filter by Promised uses the Promised column date', r.dfProm===r.dfPromWant, [r.dfProm,r.dfPromWant]);
+ ck('clear dates puts the lists back', r.dfOff, r.dfOff);
+ ck('week cells coloured by utilisation', r.wkGreen && r.wkText, [r.wkGreen,r.wkText]);
  ck('tick boxes: Print prints the ticked lines only, ticks kept on the PC and cleared', r.tickBoxes && r.tickBtn && r.tickPrint && r.tickKept && r.tickCleared, [r.tickBoxes,r.tickBtn,r.tickPrint,r.tickKept,r.tickCleared]);
  ck('Clear all issued work empties the operators and Undo clear restores', r.cleared===true && r.unclear===true, [r.cleared,r.unclear]);
  ck('print list button per person and the sheet carries name, last day and lines', r.printBtns>=1 && r.printOk, [r.printBtns,r.printOk]);
