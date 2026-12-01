@@ -38,7 +38,7 @@ const path = require('path');
  }, CODES);
 
  CODES.forEach(c=>ck(c+' resolves to its own one-size record', r[c].code===c&&r[c].size===null&&r[c].one&&r[c].printable, r[c]));
- ck('365 styles in the master', r.count===365, r.count);
+ ck('366 styles in the master', r.count===366, r.count);
  const cb=r.CBAPP054964PG, wcl=r.WCL222203, wag=r.WAGHTM016007, hic=r.OHHICAPP062803DEN, pl=r.OHAPP063015HP1S;
  ck('Ciao Bella: PC2064ECO at A3, 0.5 m, All Costings agrees', cb.fab==='PC2064ECO:A3:0.5'&&cb.usage[0]==='PC2064ECO'&&cb.usage[1]===0.5&&cb.usage[2]==='All Costings', [cb.fab,cb.usage]);
  ck('Ciao Bella: waist apron thread at 30, grey 09963 and the Tibard label tape coded, own logo and placement', cb.kind==='APW'&&cb.thread===30&&cb.codes==='CMP-THR-EP80-09963-64+CMP-LBL-NYL-25-01'&&cb.brand==='Embroidery'&&cb.logo==='data:image/jpeg'&&cb.place==='data:image/jpeg'&&cb.stock===false&&cb.chart===3, cb);
@@ -287,6 +287,12 @@ const path = require('path');
  ck('SLCICJ0193--03 (27 Nov 2026): the Slug & Lettuce black short sleeve jacket resolves at SS, 52 and XL with the S&L logo on the left chest as its own branding and the design details, on the CJ0193-SS chart; the stock CICJ0193--03 untouched', r24==='SLCICJ0193--03|SS|Embroidery|data:image/jpeg|place|own|Slug & Lettuce (Stonegate Pub Co)|CJ0193-SS|PC2003ECO:B1|CMP-THR-EP80-09700-03|52|XL|CICJ0193--03||design', r24);
  d=await printOf('SLCICJ0193SS03',6);
  ck('SLCICJ0193SS03 print: the branding band with the left chest wording, the stitch count and two images', d.text.includes('CUSTOMER BRANDING')&&d.text.includes('left chest')&&d.text.includes('4524')&&d.imgs>=2, [d.imgs, d.text.slice(0,300)]);
+
+ const r25=await p.evaluate(()=>{ const c='CQHT016003', h=styleForCode(c); if(!h) return null; const s=h.style; const g=styleForCode('GIRHT016003').style;
+   return [s.code, h.size===null&&s.oneSize?'one':'', s.embOnly?'embonly':'made', s.fabrics.length, s.trims.map(t=>t[3]).join('+'), s.customer||'', s.brandType, s.logoImg?s.logoImg.slice(0,15):'', smIsStockStyle(c)?'stock':'own', /1395 stitches/.test(s.brandPlace)&&/1829/.test(s.brandPlace)&&/40\.2 mm/.test(s.brandPlace)?'design':'', g.customer, /Giraffe/.test(g.brandPlace)?'gir':''].join('|'); });
+ ck('CQHT016003 (1 Dec 2026): the Chiquito black velcro skull cap is HT016003 embroidered with the small blue gecko, embroidery only, one size, with the gecko as its own branding and the design details; GIRHT016003 untouched', r25==='CQHT016003|one|embonly|0|HT016003|Chiquito (Big Table Group)|Embroidery|data:image/jpeg|own|design|Giraffe (Boparan Group)|gir', r25);
+ d=await printOf('CQHT016003',10);
+ ck('CQHT016003 print: the branding band with the front of the hat wording, the stitch count and the logo', d.text.includes('CUSTOMER BRANDING')&&d.text.includes('front of the hat')&&d.text.includes('1395')&&d.imgs>=1, [d.imgs, d.text.slice(0,300)]);
 
  console.log('errors:', errs.length?errs.join(' | '):'none');
  console.log(fails?('FAILED '+fails):'ALL PASSED');
