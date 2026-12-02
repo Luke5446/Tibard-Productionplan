@@ -23,7 +23,7 @@ const buf=[T(['OHAPP054415','NAVY BIB APRON','136','350','0','109','328','775','
 
  await p.click('#tabSpecial'); await p.waitForTimeout(150);
  await p.evaluate(t=>{document.getElementById('smTA').value=t; smLoadPaste();},paste); await p.waitForTimeout(150);
- await p.evaluate(()=>{ smCreate('OH-1'); smCreate('OH-2'); smCreate('TIB-1'); smDismiss('TIB-2'); }); await p.waitForTimeout(200);
+ await p.evaluate(()=>{ window.confirm=()=>true; smCreate('OH-1'); smCreate('OH-2'); smCreate('TIB-1'); smDismiss('TIB-2'); }); await p.waitForTimeout(200);
  const a=await p.evaluate(()=>({live:smLiveCount(),units:smLiveUnits(),made:smMade.length,dropped:smDropped.length,
    tblRows:document.querySelectorAll('#smList .sm-tbl tbody tr').length}));
  console.log('after raising 3:  ', JSON.stringify(a));
