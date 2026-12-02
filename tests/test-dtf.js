@@ -21,7 +21,7 @@ const URL='file://'+require('path').join(__dirname,'..','index.html')+'?edit';
  await p.click('#tabSpecial'); await p.waitForTimeout(150);
  await p.evaluate(t=>{ document.getElementById('smTA').value=t; smLoadPaste(); }, paste); await p.waitForTimeout(200);
  // raise both: one by the single button, one by Create all
- const s1=await p.evaluate(()=>{ smCreate(smPending[0].key); smPending.forEach(o=>smTick(o.key,true)); smCreateAllShown();
+ const s1=await p.evaluate(()=>{ window.confirm=()=>true; smCreate(smPending[0].key); smPending.forEach(o=>smTick(o.key,true)); smCreateAllShown();
    const d=WOs.find(w=>w.items[0].code==='TRGAP300503SHARP'), t=WOs.find(w=>w.items[0].code==='CT01964601');
    const card=document.querySelector('.woc .woc-emb');
    openWOModal(WOs.indexOf(d)); const meta=document.getElementById('woModalMeta').textContent.replace(/\s+/g,' '); closeWOModal();

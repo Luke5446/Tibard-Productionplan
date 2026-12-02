@@ -1381,6 +1381,7 @@ function saveWO(){ if(!IS_EDITOR) return;
   if(embOnly){ nwo.embOnly=true; nwo.pickCode=pickTyped||embBaseFor(items[0].code); }
   if(dtfPickFor(items[0].code)){ nwo.embOnly=true; nwo.dtf=true; nwo.pickCode=pickTyped||dtfPickFor(items[0].code); }
   if(!!(document.getElementById('woFinishing')||{}).checked) nwo.finishing=true;
+  if(!nwo.embOnly && !smConfirmNoTemplate(items.map(function(it){ return it.code; }))) return;
   WOs.push(stampWO(nwo));
   var ec=document.getElementById('woEmbOnly'); if(ec){ ec.checked=false; document.getElementById('woPickWrap').style.display='none'; document.getElementById('woPickCode').value=''; }
   var fc=document.getElementById('woFinishing'); if(fc){ fc.checked=false; document.getElementById('woFinWrap').style.display='none'; }
@@ -4179,8 +4180,23 @@ function smTake(key){
   return null;
 }
 
+// A sales order line can be raised before its works order data exists (the
+// print resolves by code once the record is added), but nobody should raise
+// one without knowing. S-OH118341-Pt1 (OHAPB0003) went through silently and
+// only the card said "no print template" afterwards. Now the pending list
+// tags the line and the raise asks first.
+function smNoTemplate(codes){
+  return codes.filter(function(c){ return c && !dtfPickFor(c) && !smPrintable(c); });
+}
+function smConfirmNoTemplate(codes){
+  var miss=smNoTemplate(codes); if(!miss.length) return true;
+  return confirm('No print template (works order data) for:\n  '+miss.join('\n  ')
+    +'\n\nThe works order can be raised, but the WOP will not print until the template is added.\n\nRaise it anyway?');
+}
 function smCreate(key){
   if(!IS_EDITOR) return;
+  var o0=smFind(key); if(!o0) return;
+  if(!smConfirmNoTemplate([o0.code])) return;
   var o=smTake(key); if(!o) return;
   var part=smNextPart(smSoKey(o)), ref=smMakeRef(o,part);
   var hasDate=/^\d{4}-\d{2}-\d{2}$/.test(o.promised);
@@ -4272,6 +4288,7 @@ function smCreateAllShown(){
                              .map(function(o){return o.key;});
   if(!keys.length){ alert('Tick the lines you want to make first.'); return; }
   if(!confirm('Raise works orders for the '+keys.length+' ticked line'+(keys.length===1?'':'s')+'?')) return;
+  if(!smConfirmNoTemplate(keys.map(function(k){ var o=smFind(k); return o?o.code:''; }))) return;
   keys.forEach(function(k){
     var o=smTake(k); if(!o) return;
     var part=smNextPart(smSoKey(o)), ref=smMakeRef(o,part);
@@ -5822,7 +5839,8 @@ function smRenderInner(){
           +'<td><strong>'+esc(o.code||'(no code)')+'</strong>'
             +'<span class="sm-tag'+(smIsOH(o.company)?' oh':'')+'">'+(smIsOH(o.company)?'OH':'TIB')+'</span>'
             +(warn?'<span class="sm-tag warn">'+esc(o.cat.replace('REVIEW - ',''))+'</span>':'')
-            +(smPrintable(o.code)?'<span class="sm-tag ok">prints</span>':'')
+            +(smPrintable(o.code)?'<span class="sm-tag ok">prints</span>'
+              :dtfPickFor(o.code)?'':'<span class="sm-tag warn" title="No works order data for this code: the WOP will not print until a template is added">no print template</span>')
             +'<div class="sm-sub">'+esc(o.desc)+'</div></td>'
           +'<td><strong>'+esc(smCustomerFor(o, o.code))+'</strong>'
             +(o.customer&&o.customer!==o.custName?'<div class="sm-sub">'+esc(o.customer)+'</div>':'')

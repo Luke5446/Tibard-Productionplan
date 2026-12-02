@@ -32,7 +32,7 @@ const newLine=T(['OH-32036999','OLIVER HARVEY','0000114816','5','OHCJSMDEVON6401
  console.log('after paste: nothing auto-created ->', a.wos===0?'PASS':'FAIL', JSON.stringify(a));
 
  // accept two, dismiss one
- await p.evaluate(()=>{ smCreate('OH-32036196'); smCreate('OH-32036200'); smDismiss('TIB-40012'); });
+ await p.evaluate(()=>{ window.confirm=()=>true; smCreate('OH-32036196'); smCreate('OH-32036200'); smDismiss('TIB-40012'); });
  await p.waitForTimeout(150);
  const c=await S();
  const notes=await p.evaluate(()=>WOs.filter(w=>w.sm).map(w=>w.ref+'='+w.sm.notes.length).join(', '));
@@ -45,7 +45,7 @@ const newLine=T(['OH-32036999','OLIVER HARVEY','0000114816','5','OHCJSMDEVON6401
  console.log('re-paste + 1 new line:      ', JSON.stringify(d));
  console.log('  dismissed not re-offered: ', d.pending===2?'PASS (TIB-40011 + new line)':'FAIL');
 
- await p.evaluate(()=>smCreate('OH-32036999'));
+ await p.evaluate(()=>{ window.confirm=()=>true; smCreate('OH-32036999'); });
  await p.waitForTimeout(120);
  const e=await p.evaluate(()=>WOs.filter(w=>w.sm).map(w=>w.ref).join(', '));
  console.log('Pt continues after accept:  ', e);

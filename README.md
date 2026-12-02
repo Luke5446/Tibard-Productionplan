@@ -636,6 +636,20 @@ shows **kept in IndexedDB only**: that is fine, IndexedDB holds it and
 Publish works as usual, but clearing the site's data would lose what is not
 published.
 
+## Raising a works order with no print template
+
+A sales order line can be raised from the special makes tab before its
+works order data (print template) exists: the print resolves by product
+code, so it prints as soon as the record is added. Until 2 Dec 2026 nothing
+said so at the point of raising, and S-OH118341-Pt1 (OHAPB0003, a new
+Dearie Catering apron) went through silently with only the card saying
+"no print template" afterwards. Now the pending list tags such a line
+**no print template**, and the raise (single line, ticked lines, or the
+manual Add works order form) asks before going ahead. DTF transfer codes
+and embroidery-only works orders are not asked, as they print from the
+picked stock code. Nothing is blocked: the answer is still yes if the
+template is on its way.
+
 ## Customer logos on special make works orders
 
 Since 30 Nov 2026 the PM can put the customer's logo image on a special make
