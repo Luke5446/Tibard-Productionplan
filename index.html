@@ -3112,8 +3112,42 @@ function fetchPublished(cb){
     .then(function(r){ if(!r.ok) throw new Error('GitHub said '+r.status); return r.json(); })
     .then(cb).catch(pages);
 }
+// 3 Dec 2026: the Garment Technologist renames the Lectra pattern and makes the markers only after the
+// product number exists, so the costing app now lets her edit a converted product's cutting room details
+// (markers, lengths, lay qty, mesh, contrast, Lectra pattern, variant), stamped cutEditedAt. An editor PC
+// reads the costing app's published-data.json on open and takes those details into the style record
+// here when they are as new as or newer than the record's own edit/import and not taken before
+// (cutSyncedAt). The costing app shows and prints her values until this runs. Editor PCs only; the
+// change is saved like any other edit and goes out with the next publish.
+var COSTING_PUB_URL='https://luke5446.github.io/costing/published-data.json';
+function absorbCostingCutting(cb){
+  if(!IS_EDITOR || !/^https?:/.test(location.protocol)){ if(cb) cb(0); return; }
+  fetch(COSTING_PUB_URL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+    var n=0, keys=['markerMain','markerMesh','markerLen','layQty','hasMesh','meshLen','meshLay','hasCon','conFab','markerCon','conLen','conLay'];
+    var num=function(v){ var f=parseFloat(v); return (isNaN(f)||f<=0)?null:f; }, str=function(v){ return (v==null)?'':String(v); };
+    ((d&&d.srs)||[]).forEach(function(s){
+      if(!s || !s.productCode || !s.cutEditedAt) return;
+      var code=String(s.productCode).toUpperCase(), l=styleEdits[code]; if(!l) return;
+      if(l.cutSyncedAt && l.cutSyncedAt>=s.cutEditedAt) return;                       // already taken
+      if(String(s.cutEditedAt).slice(0,10)<String(l.editedAt||l.importedAt||'').slice(0,10)) return;   // edited here since - this copy is newer
+      var v={markerMain:str(s.markerMain), markerMesh:str(s.markerMesh), markerLen:num(s.markerLen), layQty:num(s.layQty),
+             hasMesh:!!s.hasMesh, meshLen:num(s.meshLen), meshLay:num(s.meshLay),
+             hasCon:!!(s.hasCon||s.markerCon), conFab:s.hasCon?str(s.conFab):'', markerCon:s.hasCon?str(s.markerCon):'', conLen:s.hasCon?num(s.conLen):null, conLay:s.hasCon?num(s.conLay):null};
+      var diff=false; keys.forEach(function(k){ if(String(l[k]==null?'':l[k])!==String(v[k]==null?'':v[k])) diff=true; });
+      if(str(s.lectra)!==str(l.lectra) || str(s.variant)!==str(l.variant)) diff=true;
+      l.cutSyncedAt=s.cutEditedAt;
+      if(!diff) return;
+      keys.forEach(function(k){ l[k]=v[k]; }); l.lectra=str(s.lectra); l.variant=str(s.variant);
+      if(v.markerLen && v.markerMain) l.markerSetAt=d2s(now());   // the other editor PC takes the marker through absorbBranding
+      n++;
+    });
+    if(n){ saveState(); try{ if(typeof smRender==='function') smRender(); }catch(e){} }
+    if(cb) cb(n);
+  }).catch(function(){ if(cb) cb(0); });
+}
 function mergePublishedSnapshots(){
   if(!/^https?:/.test(location.protocol)) return;
+  absorbCostingCutting();
   fetchPublished(function(s){
     if(!s) return;
     var changed=false;
