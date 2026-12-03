@@ -1742,6 +1742,7 @@ function renderWOCards(){
       +'<span class="woc-wks" style="background:'+wbg+'">'+wl+'</span>'
       +'<div style="font-size:11px;color:#4b5563"><strong>'+wo.items.length+'</strong> SKUs | <strong>'+tot.toLocaleString()+'</strong> units</div>'
       +'<div style="font-size:10.5px;color:#1F3245;font-weight:700;margin-top:2px">'+esc(wo.items.slice(0,3).map(function(it){ return it.code; }).join(', ')+(wo.items.length>3?' +'+(wo.items.length-3)+' more':''))+'</div>'
+      +cutCardNote(wo)
       +(wo.sm?'<div style="font-size:10px;color:#6b7280;margin-top:2px">'+esc(smCustomerFor(wo.sm, wo.items[0]&&wo.items[0].code))
         +(noTpl?' &middot; <span style="color:#b45309;font-weight:700">no print template</span>':'')+'</div>'
         +smLogoHtml(wo,'woc-logo')+smLogoImgsHtml(wo,'card')
@@ -3862,7 +3863,7 @@ function applyState(s){
 var stateReady=false;
 function editorAfterLoad(){
   if(!IS_EDITOR || !stateReady) return;
-  if(cutLog.loadedAt){ cutRevBadge(); cutSyncSoon(); }
+  if(cutLog.loadedAt){ cutRevBadge(); cutSyncSoon(); renderWOCards(); }   // the cards' cutting note needs the log
   if(whLog.loadedAt){ whApplyPrintMarks(); embBadge(); }
 }
 function loadEditor(){
@@ -4948,7 +4949,14 @@ function cutEntriesFor(wo){
     // no usage on file: the metres the PM typed for the line (Metres cut on
     // the works order panel) are what the cutting room cuts to
     var std=(rec && rec.std!=null) ? rec.std : (it.metresActual!=null ? it.metresActual : null);
-    if(!rec || !rec.code || std==null) return;
+    // No standard at all (a special make at a size no marker or costing
+    // covers: S-OH118344 OHCJSMCHESHIRE6201L, 30 Nov 2026): the line still
+    // goes to the cutting room, with no metres, and the cutter types what
+    // was cut. Before, it waited on the Cutting review for the PM to type
+    // the metres, and nobody saw it there - the works order was never cut
+    // on the log, and could be completed. A line with no fabric at all
+    // cannot go: there is nothing to cut it from (Cutting review says so).
+    if(!rec || !rec.code) return;
     var r=rows.filter(function(x){ return x.code===it.code; })[0];
     var desc=r ? r.desc : (wo.sm ? wo.sm.desc : '');
     var base={ref:wo.ref, code:it.code, desc:desc||'', qty:it.qty, due:wo.due||'', created:wo.createdAt||wo.start||'', printedAt:wo.printedAt||d2s(now()), customer:wo.sm?(wo.sm.custName||wo.sm.customer||''):''};
@@ -4965,7 +4973,7 @@ function cutReviewLines(){
     (w.items||[]).forEach(function(it){
       if(cutCutWithParent(w, it.code)) return;   // cut with the works order it was split from
       var rec=null; try{ rec=fabricRecordFor(it, w); }catch(e){ rec=null; }
-      var why=(!rec || !rec.code) ? 'no fabric on file' : ((rec.std==null && it.metresActual==null) ? 'no metres on file for '+rec.code+': type the metres for the line in Metres cut on the works order' : '');
+      var why=(!rec || !rec.code) ? 'no fabric on file: not on the cutting room\'s list' : ((rec.std==null && it.metresActual==null) ? 'no metres on file for '+rec.code+': it is on the To cut list with no standard, so the cutter types the metres cut - or type them for the line in Metres cut on the works order' : '');
       if(why) out.push({i:i, wo:w, it:it, fabric:rec?rec.code:'', why:why});
       ((rec&&rec.extras)||[]).forEach(function(x){ if(x.code && x.std==null) out.push({i:i, wo:w, it:it, fabric:x.code, why:'no metres for the extra '+x.code}); });
     });
@@ -5046,10 +5054,31 @@ function cutStillToCut(wo, code){
   var codes={}; cutLog.entries.forEach(function(e){ if(e.ref===wo.ref && !e.cutAt && !e.cancelledAt) codes[e.code]=1; });
   return (wo.items||[]).filter(function(it){ return codes[it.code] && (!code || it.code===code); }).map(function(it){ return it.code; });
 }
+// Printed lines with no cut on the log at all (Luke, 3 Dec 2026: a works
+// order that was never marked cut was completed in production). Not on the
+// To cut list either: no fabric on file, so the cutting room never had it
+// (it is on the Cutting review), or a log line withdrawn and not revived.
+// A line split off a works order after that was cut was cut with it, and
+// one split off before has a line of its own: both are read as the cut.
+function cutNeverCut(wo, code){
+  if(!wo || !cutInScope(wo) || !cutLog.loadedAt) return [];
+  var todo=cutStillToCut(wo, code);
+  return (wo.items||[]).filter(function(it){ return (!code || it.code===code) && todo.indexOf(it.code)<0 && !cutLineFor(wo, it.code) && !cutCutWithParent(wo, it.code); }).map(function(it){ return it.code; });
+}
 function cutCompleteBlock(wo, code){
-  var held=cutStillToCut(wo, code); if(!held.length) return false;
-  alert(wo.ref+' cannot be completed: it is still on the cutting room\'s To cut list ('+held.join(', ')+').\n\nAsk the cutting room to mark it cut on the Cutting tab first, or remove the works order if it is not being made.');
-  return true;
+  var held=cutStillToCut(wo, code), never=cutNeverCut(wo, code);
+  if(held.length){ alert(wo.ref+' cannot be completed: it is still on the cutting room\'s To cut list ('+held.join(', ')+').\n\nAsk the cutting room to mark it cut on the Cutting tab first, or remove the works order if it is not being made.'); return true; }
+  if(never.length){ alert(wo.ref+' cannot be completed: it has not been marked cut ('+never.join(', ')+'), and it is not on the cutting room\'s To cut list.\n\nOpen the Cutting review: put the fabric right on the line (\u270e fabric) so it goes across to the cutting room, then ask them to mark it cut. Or remove the works order if it is not being made.'); return true; }
+  return false;
+}
+// The card's word on a printed works order's cutting: still to cut, or not
+// on the cutting room's list at all. Nothing once every line is cut.
+function cutCardNote(wo){
+  if(!IS_EDITOR || !cutLog.loadedAt || !cutInScope(wo)) return '';
+  var todo=[], never=[]; try{ todo=cutStillToCut(wo); never=cutNeverCut(wo); }catch(e){ return ''; }
+  if(never.length) return '<div style="font-size:10px;color:#b91c1c;font-weight:700;margin-top:2px" title="This line has no fabric on file, so the cutting room never had it. Open the Cutting review and put the fabric right on the line; it cannot be completed until it is marked cut.">&#9888; Not on the cutting list'+(wo.items.length>1?' ('+esc(never.join(', '))+')':'')+' - see Cutting review</div>';
+  if(todo.length) return '<div style="font-size:10px;color:#b45309;font-weight:700;margin-top:2px" title="On the cutting room\'s To cut list, not marked cut yet: it cannot be completed until it is.">&#9986; To cut'+(wo.items.length>1 && todo.length<wo.items.length?' ('+esc(todo.join(', '))+')':'')+'</div>';
+  return '';
 }
 // A printed works order deleted in the planner: its uncut lines are
 // withdrawn from the cutting room's list rather than left asking to be cut.
@@ -5069,6 +5098,8 @@ function cutRowFigure(e){
   var inp=cutRowInput(e.k), n=parseFloat(inp.metres);
   var metres=(inp.metres===''||isNaN(n)) ? e.std : Math.round(n*100)/100;
   if(metres!=null && metres<0){ alert('Metres must be a number.'); return null; }
+  // no standard on file: the metres typed are the figure, and need no comment
+  if(e.std==null){ if(metres==null){ alert(e.ref+' '+e.code+' ('+e.fabric+'): no standard metres are on file for this line, so type the metres cut before marking it.'); return null; } }
   var differs=(e.std==null && metres!=null) || (e.std!=null && metres!=null && Math.abs(metres-e.std)>0.005);
   // the day it was cut: today unless the cutter back-dates it (a Friday cut
   // marked on Monday goes to Friday's KPI, not Monday's); never a day ahead,
@@ -5084,7 +5115,8 @@ function cutRowFigure(e){
   // 2026); metres beyond it - waste - still want a word.
   var qty, note=inp.note; if(inp.qty!==''){ qty=parseInt(inp.qty,10); if(isNaN(qty)||qty<0){ alert('Qty cut must be a whole number.'); return null; }
     var qf=cutMetresForQty(e, qty); if(differs && !note && qf!=null && metres!=null && Math.abs(metres-qf)<=0.005) note='cut for '+qty+' of '+e.qty; }
-  if(differs && !note){ alert(e.ref+' '+e.code+' ('+e.fabric+'): the metres differ from the standard of '+(e.std!=null?e.std+' m':'none')+', so a comment is needed. Say why in the comment box.'); return null; }
+  if(differs && !note && e.std==null) note='no standard on file: metres as cut';
+  if(differs && !note){ alert(e.ref+' '+e.code+' ('+e.fabric+'): the metres differ from the standard of '+e.std+' m, so a comment is needed. Say why in the comment box.'); return null; }
   return {metres:metres, note:differs?note:'', differs:differs, cutAt:day, qtyCut:qty};
 }
 // The standard metres for another quantity, at the line's own rate per garment.
@@ -5225,7 +5257,7 @@ function cutDays(from, to){
   Object.keys(by).forEach(function(k){ by[k].mins=(mins[k]||{}).mins||0; by[k].pct=by[k].cap>0 ? by[k].mins/by[k].cap : null; });
   return Object.keys(by).sort().reverse().map(function(k){ return by[k]; });
 }
-function cutMarkCells(e, today, can){ return can?'<td style="white-space:nowrap;text-align:right"><input type="number" step="0.01" min="0" data-cutm="'+esc(e.k)+'" value="'+(e.std!=null?e.std:'')+'" title="metres cut: change it if the roll gave more or less" style="width:72px;text-align:right;font-size:12px;padding:3px 5px;border:1px solid #c8d0df;border-radius:4px"> m</td>'
+function cutMarkCells(e, today, can){ return can?'<td style="white-space:nowrap;text-align:right"><input type="number" step="0.01" min="0" data-cutm="'+esc(e.k)+'" value="'+(e.std!=null?e.std:'')+'" placeholder="'+(e.std==null?'type metres':'')+'" title="'+(e.std==null?'no standard metres on file for this line: type the metres cut':'metres cut: change it if the roll gave more or less')+'" style="width:72px;text-align:right;font-size:12px;padding:3px 5px;border:1px solid #c8d0df;border-radius:4px"> m</td>'
     +'<td style="white-space:nowrap;text-align:right"><input type="number" step="1" min="0" data-cutq="'+esc(e.k)+'" placeholder="'+esc(String(e.qty))+'" oninput="cutQtyChanged(\''+esc(e.k)+'\')" title="how many garments the cloth was cut for, if not the '+esc(String(e.qty))+' on the works order: the metres follow at the standard per garment, and can still be changed for waste; the works order is not changed" style="width:56px;text-align:right;font-size:12px;padding:3px 5px;border:1px solid #c8d0df;border-radius:4px"></td>'
     +'<td><input type="text" data-cutn="'+esc(e.k)+'" placeholder="comment, if not the standard" title="needed when the metres differ from the standard" style="width:190px;font-size:12px;padding:3px 6px;border:1px solid #c8d0df;border-radius:4px"></td>'
     +'<td style="white-space:nowrap"><input type="date" data-cutd="'+esc(e.k)+'" value="'+today+'" max="'+today+'" min="'+esc(e.printedAt||'')+'" title="The day it was cut: today, unless it was cut earlier and not marked at the time - put the real day so it counts on that day\'s KPI" style="font-size:12px;padding:2px 4px;border:1px solid #c8d0df;border-radius:4px"> '
