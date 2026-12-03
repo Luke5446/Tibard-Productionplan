@@ -673,3 +673,47 @@ theirs. Order 118344's two "5 x" lines for a stock jacket had landed on the
 4-unit Cheshire works order below them as "each garment". A line the garment
 already carries word for word is not added a second time from a shared block,
 and "5 x 52'' - Name" reads as a name line like "2 - 42" - Name".
+
+## A line with no standard metres still goes to the cutting room
+
+Since 3 Dec 2026 (S-OH118344, a Cheshire jacket at a tall size no marker or
+costing covers): a printed line with a fabric on file but **no standard
+metres** goes to the Cutting tab's To cut list all the same, with the metres
+box empty (*type metres*). The cutter types the metres cut and marks it; no
+comment is needed, and the figure is the line's actual for the write-off.
+Before, such a line waited on the Cutting review for the PM to type the metres
+on the works order, the cutting room never saw it, and the works order could
+be completed uncut. The line still shows on the Cutting review (the PM can
+still type a standard there, which goes across to the log), but the review
+now says it is on the To cut list. A line with **no fabric** on file still
+cannot go across - there is nothing to cut it from - and the review says so.
+
+Same date, completing a works order: a printed works order with any line
+**not marked cut** cannot be completed - on the To cut list (as before), or
+never on the cutting room's list at all (no fabric on file, or a withdrawn
+line). The card carries the word: *✂ To cut*, or *⚠ Not on the cutting list -
+see Cutting review*. A works order split off another **after** that one was
+cut was cut with it and completes freely; one split off **before** the cut
+has a log line of its own and is held until that is marked. Embroidery-only
+and finishing works orders are not held, nor is anything while the log has
+not been read (no token on the PC, GitHub down). Test: `tests/test-cutnostd.js`.
+
+## A works order cannot be raised without a fabric and metres on file
+
+Later on 3 Dec 2026 (Luke: catch it when the works order is created, not on
+a review tab): raising a works order - the special makes tab (one line or
+the ticked lines), the manual form, or Create works orders for stock - is
+refused when any line has **no fabric** or **no metres per garment** on
+file, and the message says which code and why. Give the marker (number,
+length, garments per lay) and the fabric to be added to the lay plan
+(`layplan/extras.json`), then raise it. Embroidery-only, DTF and finishing
+works orders are not cut, so they are not asked. The **Cutting review** tab
+is now the **Stock take review** tab: the stock take counts, with the old
+cutting list underneath only while an older works order still lacks data.
+
+Same day, the lay plan: `OHCJSMCHESHIRE6201L` on marker OH2311 (165 cm + 3 cm
+per lay, 1 per lay, 1.68 m) with the white mesh on OH2350 at 6 per lay (cut
+all 6, hold any not used on the order on the shelf), and `OHCJSMOXFORD4015`
+(navy, size 40) on the white size's markers with the X133 navy eco cloth
+PC2015ECO. Both works orders (S-OH118344, S-OH118245) go to the To cut list
+on the next editor load.

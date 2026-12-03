@@ -32,7 +32,7 @@ const URL='file://'+require('path').join(__dirname,'..','index.html');
  await open(true,'tok-editor');
  await p.evaluate(t=>{ document.getElementById('pasteTA').value=t; loadPaste();
    const mk=(ref,ta)=>{ document.getElementById('woRef').value=ref; document.getElementById('woStart').value='2026-09-30'; document.getElementById('woDue').value='2026-10-10'; document.getElementById('woTA').value=ta; saveWO(); };
-   mk('S-T1','CICJM0193XXS01\t7'); mk('S-T2','APP300503\t10'); mk('S-T3','ZZNOUSAGE\t5');
+   mk('S-T1','CICJM0193XXS01\t7'); mk('S-T2','APP300503\t10'); WOs.push(stampWO({ref:'S-T3', start:'2026-09-30', due:'2026-10-10', items:[{code:'ZZNOUSAGE', qty:5}]})); saveState();   // since 3 Dec 2026 saveWO refuses a code with no fabric on file: pushed as an older works order
    document.getElementById('woRef').value='S-OLD'; document.getElementById('woStart').value='2026-09-01'; document.getElementById('woDue').value='2026-09-20'; document.getElementById('woTA').value='APP300503\t4'; saveWO();
    window.open=()=>({document:{open(){},write(){},close(){}}});
    var cardBtn=document.getElementById('woc-print-'+WOs.findIndex(w=>w.ref==='S-T1')), cardLabel=cardBtn.textContent.trim(); cardBtn.click();   // the card's own print button: no panel opens
@@ -149,8 +149,8 @@ const URL='file://'+require('path').join(__dirname,'..','index.html');
  console.log('card print->', JSON.stringify(cp));
  const pass = cp.modal===false && cp.label==='🖨 Print WOP' && cp.printed===true && cp.printedCardStill===false
    && s1.join('|')==='S-T1:CICJM0193XXS01:MESHPW31401:1.75:2026-10-01:extra|S-T1:CICJM0193XXS01:PC2001ECO:7.56:2026-10-01|S-T2:APP300503:PC2003ECO:5.3:2026-10-01'
-   && r1.lines.join()==='S-T3:ZZNOUSAGE:no fabric on file' && r1.badge==='1' && r1.shown==='' && r1.rows.length===1 && /S-T3.*ZZNOUSAGE.*5 ?no fabric on file.*Open.*fabric/.test(r1.rows[0]) && r1.fix===1
-   && r2.join()==='12:6.36:waiting' && r3a.log===0 && /^no metres on file for PC2003ECO: type the metres/.test(r3a.why) && /no usage on file .*PC2003ECO.*type the metres for the line/.test(r3a.hint)
+   && r1.lines.join()==='S-T3:ZZNOUSAGE:no fabric on file: not on the cutting room\'s list' && r1.badge==='1' && r1.shown==='' && r1.rows.length===1 && /S-T3.*ZZNOUSAGE.*5 ?no fabric on file.*Open.*fabric/.test(r1.rows[0]) && r1.fix===1
+   && r2.join()==='12:6.36:waiting' && r3a.log===1 && /^no metres on file for PC2003ECO: it is on the To cut list with no standard/.test(r3a.why) /* since 3 Dec 2026 the line goes to the cutting room with no standard (test-cutnostd.js) */ && /no usage on file .*PC2003ECO.*type the metres for the line/.test(r3a.hint)
    && r3.log.join()==='PC2003ECO:6:5' && r3.review.n===0 && r3.review.badge==='none' && /Nothing to review/.test(r3.review.empty)
    && s1b.join()==='2026-10-01' && s1c.notPushed===0 && !entries().some(e=>e.ref==='S-OLD') && s1c.rows===3 && s1c.prompt==='' && /mark cuts/.test(s1c.tag)
    && s2.src==='api' && s2.rows===3 && s2.order==='S-T1,S-T1,S-T3' && s2.head==='Works orderPrinted ▲DueProductQtyFabricStd mCut mQty cutCommentCut on' && s2.flipped==='S-T3,S-T1,S-T1' && s2.todo==='3' && s2.boxAfterChips && sq.q==='S-T1' && sq.val==='S-T1' && sq.focused && sq.rows===2 && sq.cutAll && sq.polling
