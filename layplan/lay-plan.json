@@ -7091,6 +7091,37 @@
 ],
 "v": "OH2SSLV"
 },
+"OHCJSMCHESHIRE6201L": {
+"alt": [],
+"blk": "",
+"con": [],
+"fam": "OHCJSMCHESHIRE",
+"inter": [],
+"main": [
+{
+"d": 1,
+"lay": 1.0,
+"len": 1.68,
+"m": "OH2311",
+"n": "CHESHIRE 4\" LONGER - 165cm + 3cm per lay",
+"use": 1.68,
+"w": "157cm"
+}
+],
+"mesh": [
+{
+"d": 1,
+"lay": 6.0,
+"len": 0.66,
+"m": "OH2350",
+"n": "MESH INSERTS - 6 per lay: cut all 6, hold any not used on the order on the shelf",
+"use": 0.11,
+"w": "157cm"
+}
+],
+"note": "Luke, 3 Dec 2026 (S-OH118344): marker OH2311 at 165cm + 3cm per lay, 1 per lay; white mesh on OH2350 at 6 per lay (length as the other Cheshire sizes' OH2350 row)",
+"v": "OH2SS4"
+},
 "OHCJSMCHESHIRE6601": {
 "alt": [],
 "blk": "",
@@ -9479,6 +9510,56 @@
 }
 ],
 "v": "LNGOH5SSL"
+},
+"OHCJSMOXFORD4015": {
+"alt": [],
+"blk": "",
+"con": [],
+"copyOf": "OHCJSMOXFORD4001",
+"fam": "OHCJSMOXFORD",
+"inter": [],
+"main": [
+{
+"d": 1,
+"lay": 1.0,
+"len": 1.29,
+"m": "OXFORD040",
+"n": "",
+"use": 1.29,
+"w": "158cm"
+},
+{
+"d": 0,
+"lay": 1.0,
+"len": 1.4,
+"m": "OXFORD051",
+"n": "",
+"use": 1.4,
+"w": "147cm"
+},
+{
+"d": 0,
+"lay": 1.0,
+"len": 1.49,
+"m": "OXFORD102",
+"n": "NARROW MARKERS",
+"use": 1.49,
+"w": "135cm"
+}
+],
+"mesh": [
+{
+"d": 1,
+"lay": 15.0,
+"len": 0.5,
+"m": "OXFORD100A",
+"n": "MESH INSERTS (ALL SIZES)",
+"use": 0.0333,
+"w": "148cm"
+}
+],
+"note": "Navy Oxford, short sleeve, size 40: cut on the white size's markers; the cloth is the X133 navy eco PC2015ECO (Luke, 3 Dec 2026, S-OH118245)",
+"v": "OH5SSLV"
 },
 "OHCJSMOXFORD4201": {
 "alt": [],

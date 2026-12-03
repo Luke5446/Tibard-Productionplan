@@ -22,5 +22,40 @@
  "OHCJSMOXFORD5615": {
   "copy": "OHCJSMOXFORD5601",
   "note": "Navy Oxford, short sleeve: cut on the white size's markers - navy is the same as any colour when it comes to cutting (Luke, 25 Sep 2026)"
+ },
+ "OHCJSMOXFORD4015": {
+  "copy": "OHCJSMOXFORD4001",
+  "note": "Navy Oxford, short sleeve, size 40: cut on the white size's markers; the cloth is the X133 navy eco PC2015ECO (Luke, 3 Dec 2026, S-OH118245)"
+ },
+ "OHCJSMCHESHIRE6201L": {
+  "alt": [],
+  "blk": "",
+  "con": [],
+  "fam": "OHCJSMCHESHIRE",
+  "inter": [],
+  "main": [
+   {
+    "d": 1,
+    "lay": 1.0,
+    "len": 1.68,
+    "m": "OH2311",
+    "n": "CHESHIRE 4\" LONGER - 165cm + 3cm per lay",
+    "use": 1.68,
+    "w": "157cm"
+   }
+  ],
+  "mesh": [
+   {
+    "d": 1,
+    "lay": 6.0,
+    "len": 0.66,
+    "m": "OH2350",
+    "n": "MESH INSERTS - 6 per lay: cut all 6, hold any not used on the order on the shelf",
+    "use": 0.11,
+    "w": "157cm"
+   }
+  ],
+  "v": "OH2SS4",
+  "note": "Luke, 3 Dec 2026 (S-OH118344): marker OH2311 at 165cm + 3cm per lay, 1 per lay; white mesh on OH2350 at 6 per lay (length as the other Cheshire sizes' OH2350 row)"
  }
 }
