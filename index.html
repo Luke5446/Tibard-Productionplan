@@ -851,8 +851,13 @@ function d2s(d){ var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),
 // original's date: it is the same job in two halves, not a new one.
 function stampWO(wo, inherit){
   wo.createdAt = inherit || d2s(now());
+  // 4 Dec 2026: a works order carries an id of its own from birth, so two
+  // works orders that ended up with the same number on two PCs can be told
+  // apart when the published file is merged in (woIdSame).
+  if(!wo.uid) wo.uid=woUid();
   return wo;
 }
+function woUid(){ return 'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
 // An embroidery-only works order (Luke, 6 Oct 2026): the customer's code is
 // the stock garment with their logo on - GIRHT016003 is HT016003 embroidered
 // for Girlguiding - so the warehouse picks the base garment and the
@@ -1247,14 +1252,27 @@ function highestWONum(){
 }
 // Next unique WO reference. Pass a 'reserved' object to keep a single batch (Create WOs)
 // from colliding with itself before the WOs are pushed.
+// 4 Dec 2026: the sequence also remembers the highest number ever handed out
+// (woSeq, kept in the browser state and in data.json). Before this the next
+// number was only the highest this PC could see, so on 3 Dec a PC that had not
+// seen WO-2132 to WO-2138 (raised and published from the other editor PC at
+// 13:17) gave the same numbers to its own split and new works orders, and its
+// 13:52 publish replaced the first six - Gail's EGO embroidery works orders.
+// Now every read of the published file (on open, every 10 minutes, and before
+// each publish - absorbPublishedWOs) lifts woSeq to the published high mark,
+// so a number handed out on the other PC is never handed out again here.
+var woSeq=0;
+function woNum(ref){ var m=String(ref||'').match(/^WO-(\d+)$/i); return m?parseInt(m[1],10):0; }
+function woSeqRaise(n){ n=parseInt(n,10)||0; if(n>woSeq) woSeq=n; }
 function nextWORef(reserved){
   reserved=reserved||{};
   var used=allUsedWORefs();
-  var n=highestWONum();
+  var n=Math.max(highestWONum(), woSeq);
   Object.keys(reserved).forEach(function(r){ var m=r.match(/WO-(\d+)/i); if(m){ var v=parseInt(m[1],10); if(v>n) n=v; } });
   var ref;
   do { n++; ref='WO-'+String(n).padStart(4,'0'); }
   while(used[ref.toUpperCase()] || reserved[ref.toUpperCase()]);
+  woSeqRaise(n);
   return ref;
 }
 
@@ -3079,6 +3097,7 @@ function fetchShared(cb){
       // cleared) had the figure and none of the orders behind it.
       sopDemand=(s.sopDemand && s.sopDemand.lines) ? s.sopDemand : {lines:[], pastedAt:null};
       stdCostLoad(s.stdCosts); stdCostRender(); jkLoad(s.jkPlan);
+      woSeqRaise(s.woSeq); pubBaseNote(s.savedAt);   // this copy now matches the published file
       fabFixMesh(); threadApplyStdAll(); trimFixSetsAll();
       var sa=s.savedAt?new Date(s.savedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
       var lu=document.getElementById('lastUpdated'); if(lu) lu.textContent='Published: '+sa;
@@ -3148,9 +3167,11 @@ function absorbCostingCutting(cb){
 function mergePublishedSnapshots(){
   if(!/^https?:/.test(location.protocol)) return;
   absorbCostingCutting();
+  pubWatchStart();
   fetchPublished(function(s){
     if(!s) return;
     var changed=false;
+    absorbPublishedWOs(s);   // works orders raised or completed on the other editor PC (saves and tells if any)
     if(s.bufSnaps && s.bufSnaps.length && absorbSnapshots(s.bufSnaps)) changed=true;
     if(absorbBranding(s.styleEdits)) changed=true;
     if(absorbDueDates(s.WOs)) changed=true;
@@ -3185,9 +3206,108 @@ function absorbDueDates(pubWOs){
 // published data.json since this page loaded, so the publish does not undo it.
 function absorbPublishedDue(cb){
   fetchPublished(function(s){
+    try{ if(s) absorbPublishedWOs(s); }catch(e){ console.log('merge failed:', e); }
     try{ if(s && absorbDueDates(s.WOs)) saveState(); }catch(e){}
     cb();
   });
+}
+// ── Works orders from the other editor PC ───────────────────────────────────
+// 4 Dec 2026. Two editor PCs (Luke's and the production manager's) each keep
+// their own copy, and Publish wrote the whole copy over data.json. A PC that
+// had not loaded the other's publish wiped it: on 3 Dec 2026 the 13:52 publish
+// lost six embroidery works orders (EGO, WO-2132 to WO-2137) and WO-2138,
+// published at 13:17, and the same numbers were then given to other work
+// (see PR 110 on 30 Nov for the time before). Every editor PC now remembers
+// the savedAt of the published file it last matched (tibard_production_pubat:
+// set when it loads data.json, publishes, or merges). When the published file
+// is newer than that - someone else published - this PC takes from it, on
+// open, every 10 minutes, and before each publish:
+//   - works orders it does not have (raised on the other PC): added as they
+//     are. Once a base is known, only those raised since the base day, so a
+//     works order removed here on purpose does not come back.
+//   - lines completed on the other PC: added to the history here, and taken
+//     off the live works order (removed when nothing is left on it).
+//   - a number used here for a DIFFERENT works order than the published one
+//     (uid or created day differs): the one raised here moves to the next free
+//     number, and the published one is kept. Only WO-#### numbers; S/E/A
+//     specials are left alone.
+//   - a newer sales order or fabric stock paste.
+// The sequence (woSeq) is lifted to the published high mark first, so the
+// fresh numbers are above both PCs. What changed is saved and shown once.
+var PUBAT_KEY='tibard_production_pubat', pubWatch=null;
+function pubBaseAt(){ try{ return localStorage.getItem(PUBAT_KEY)||''; }catch(e){ return ''; } }
+function pubBaseNote(ts){ try{ if(ts && (localStorage.getItem(PUBAT_KEY)||'')<ts) localStorage.setItem(PUBAT_KEY, ts); }catch(e){} }
+function woCodes(w){ return (w&&w.items||[]).map(function(i){ return String(i.code||'').toUpperCase(); }); }
+// The same works order on both sides: the same uid when both carry one, else
+// (works orders from before the uid) the same created day, the same codes and
+// the same quantity - two PCs can raise the same code on the same day.
+function woIdSame(a, b){
+  if(a.uid && b.uid) return a.uid===b.uid;
+  if((a.createdAt||'')!==(b.createdAt||'')) return false;
+  var ca=woCodes(a).sort().join(','), cb=woCodes(b).sort().join(',');
+  var qa=(a.items||[]).reduce(function(t,i){ return t+(+i.qty||0); },0), qb=(b.items||[]).reduce(function(t,i){ return t+(+i.qty||0); },0);
+  return ca===cb && Math.round(qa)===Math.round(qb);
+}
+function compKey(c){ return [c.ref, c.code, c.completed, c.createdAt, c.qty].map(function(x){ return String(x==null?'':x).toUpperCase(); }).join('|'); }
+function pubWatchStart(){ if(pubWatch || !IS_EDITOR) return; pubWatch=setInterval(function(){ if(pubBusy || !stateReady) return; fetchPublished(function(s){ try{ if(s) absorbPublishedWOs(s); }catch(e){} }); }, 10*60*1000); }
+function absorbPublishedWOs(s){
+  if(!IS_EDITOR || !stateReady || !s || !s.savedAt) return null;
+  var base=pubBaseAt();
+  woSeqRaise(s.woSeq); (s.WOs||[]).concat(s.completedWOs||[]).forEach(function(w){ woSeqRaise(woNum(w&&w.ref)); });
+  if(base && s.savedAt<=base) return null;   // nothing published since this PC last matched it
+  var baseDay=base?base.slice(0,10):'', r={added:[], completed:[], renumbered:[], pastes:[]};
+  // 1. lines completed on the other PC
+  var haveC={}; (completedWOs||[]).forEach(function(c){ haveC[compKey(c)]=true; });
+  (s.completedWOs||[]).forEach(function(c){
+    if(!c || !c.ref || haveC[compKey(c)]) return;
+    if(baseDay && (c.completed||'')<baseDay) return;   // older history: not a change since the base
+    haveC[compKey(c)]=true; completedWOs.push(c); r.completed.push(c.ref+' '+c.code);
+    var li=-1; WOs.forEach(function(w, i){ if(li<0 && String(w.ref||'').toUpperCase()===String(c.ref).toUpperCase() && (w.createdAt||'')===(c.createdAt||'')) li=i; });
+    if(li>=0){ var w=WOs[li]; w.items=(w.items||[]).filter(function(i){ return String(i.code||'').toUpperCase()!==String(c.code||'').toUpperCase(); });
+      if(!w.items.length){ WOs.splice(li,1); if(selectedWO===w.ref) selectedWO=null; } }
+  });
+  // 2. works orders raised on the other PC, and numbers used twice
+  var localByRef={}; WOs.forEach(function(w){ if(w.ref) localByRef[String(w.ref).toUpperCase()]=w; });
+  var hist={}; (completedWOs||[]).forEach(function(c){ if(c.ref) (hist[String(c.ref).toUpperCase()]=hist[String(c.ref).toUpperCase()]||[]).push(c); });
+  var isAuto=function(w){ return /^WO-\d+$/i.test(String(w&&w.ref||'')); };
+  var move=function(l, to, why){ delete localByRef[String(l.ref).toUpperCase()]; r.renumbered.push(l.ref+' \u2192 '+to+' ('+woCodes(l).join(', ')+why+')'); l.ref=to; localByRef[to.toUpperCase()]=l; };
+  (s.WOs||[]).forEach(function(p){
+    if(!p || !p.ref) return;
+    var key=String(p.ref).toUpperCase(), l=localByRef[key];
+    if(l){
+      if(woIdSame(l, p)) return;                 // the same works order on both PCs
+      if(!isAuto(l)) return;                     // a special's number: leave it
+      // the one raised here moves off the number: to the number the published
+      // file already gives it (the same works order, renumbered there), else fresh
+      var mine=(s.WOs||[]).find(function(q){ return q!==p && q.ref && isAuto(q) && woIdSame(l, q); });
+      if(mine && !localByRef[String(mine.ref).toUpperCase()]) move(l, mine.ref, ', as published');
+      else move(l, nextWORef(), '');
+    } else {
+      // raised here under another number, and published under this one: take the published number
+      var twin=WOs.find(function(w){ return isAuto(w) && !localByRef[key] && woIdSame(w, p); });
+      if(twin){ move(twin, p.ref, ', as published'); return; }
+      if(baseDay && (p.createdAt||'')<baseDay) return;   // older: this PC may have removed it on purpose
+      var done=(hist[key]||[]).some(function(c){ return (c.createdAt||'')===(p.createdAt||''); });
+      if(done) return;                           // completed here already
+    }
+    WOs.push(p); localByRef[key]=p;
+    r.added.push(p.ref+' ('+(p.items||[]).map(function(i){ return Math.round(i.qty||0)+' x '+i.code; }).join(', ')+(p.embOnly?', embroidery':'')+')');
+  });
+  // 3. a newer paste on the other PC
+  if(s.sopDemand && s.sopDemand.lines && (s.sopDemand.pastedAt||'')>(sopDemand.pastedAt||'')){ sopDemand=s.sopDemand; r.pastes.push('sales orders'); }
+  if(s.fabStock && s.fabStock.rows && (s.fabStock.pastedAt||'')>((fabStock&&fabStock.pastedAt)||'')){ fabStock=s.fabStock; r.pastes.push('fabric stock'); }
+  pubBaseNote(s.savedAt);
+  var n=r.added.length+r.completed.length+r.renumbered.length+r.pastes.length;
+  if(!n) return r;
+  recalcWOs(); recalcQtys(); updateStats(); renderTable(); renderWOCards(); refreshWOModal(); if(typeof renderCompleted==='function') renderCompleted(); saveState();
+  var when=staleWhen(s.savedAt), msg='Taken from the planner published at '+when+(base?'':' (first time this PC has checked)')+':';
+  if(r.added.length) msg+='\n\nWorks orders raised on the other PC, now here too ('+r.added.length+'):\n'+r.added.join('\n');
+  if(r.completed.length) msg+='\n\nCompleted on the other PC ('+r.completed.length+'):\n'+r.completed.join('\n');
+  if(r.renumbered.length) msg+='\n\nNumbers used twice - works orders raised here renumbered (reprint these):\n'+r.renumbered.join('\n');
+  if(r.pastes.length) msg+='\n\nNewer paste taken: '+r.pastes.join(', ')+'.';
+  try{ console.log(msg); }catch(e){}
+  alert(msg);
+  return r;
 }
 // Branding spec committed to data.json (e.g. set by the office for a special)
 // fills in a works order whose local copy has none. A placement already held
@@ -3253,10 +3373,12 @@ function pubNoToken(){
 }
 
 function pubB64(s){ return btoa(unescape(encodeURIComponent(s))); }
+var pubStateAt='';
 function publishState(){
+  pubStateAt=new Date().toISOString();
   return JSON.stringify({rows:rows,WOs:WOs,completedWOs:completedWOs,
-    smSeen:smSeen,smNotes:smNotes,smParts:smParts,smPending:smPending,smDropped:smDropped,smMade:smMade,smDocs:smDocs,custLogos:custLogos,bufSnaps:bufSnaps,styleEdits:styleEdits,chartEdits:chartEdits,chartColEdits:chartColEdits,fabStock:fabStock,fabricOverrides:fabricOverrides,layOverrides:layOverrides,bufWeeks:bufWeeks,sopDemand:sopDemand,stdCosts:stdCosts,jkPlan:jkPlan,
-    savedAt:new Date().toISOString()});
+    smSeen:smSeen,smNotes:smNotes,smParts:smParts,smPending:smPending,smDropped:smDropped,smMade:smMade,smDocs:smDocs,custLogos:custLogos,bufSnaps:bufSnaps,styleEdits:styleEdits,chartEdits:chartEdits,chartColEdits:chartColEdits,fabStock:fabStock,fabricOverrides:fabricOverrides,layOverrides:layOverrides,bufWeeks:bufWeeks,sopDemand:sopDemand,stdCosts:stdCosts,jkPlan:jkPlan,woSeq:Math.max(woSeq, highestWONum()),
+    savedAt:pubStateAt});
 }
 function publishDownload(json, why){
   var blob=new Blob([json],{type:'application/json'});
@@ -3279,7 +3401,8 @@ function publishData(){
 function publishGo(tok, pb, was){
   var json=publishState();
   var done=function(ok, err){ pubBusy=false; if(pb) pb.innerHTML=was;
-    if(ok){ var ind=document.getElementById('saveInd'); if(ind){ ind.textContent='\u2713 Published'; setTimeout(function(){ ind.textContent=''; },4000); }
+    if(ok){ pubBaseNote(pubStateAt);   // the published file is now this PC's own copy
+      var ind=document.getElementById('saveInd'); if(ind){ ind.textContent='\u2713 Published'; setTimeout(function(){ ind.textContent=''; },4000); }
       var lu=document.getElementById('lastUpdated'); if(lu) lu.textContent='Published: '+new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
     else publishDownload(json, 'GitHub did not take the publish ('+err+').'); };
   var headers={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json'};
@@ -3837,7 +3960,7 @@ function saveState(){
   var json='', ts=new Date().toISOString();
   try{
     json=JSON.stringify({rows:rows,WOs:WOs,completedWOs:completedWOs,
-      smSeen:smSeen,smNotes:smNotes,smParts:smParts,smPending:smPending,smDropped:smDropped,smMade:smMade,smDocs:smDocs,custLogos:custLogos,bufSnaps:bufSnaps,styleEdits:styleEdits,chartEdits:chartEdits,chartColEdits:chartColEdits,fabStock:fabStock,fabricOverrides:fabricOverrides,layOverrides:layOverrides,bufWeeks:bufWeeks,sopDemand:sopDemand,stdCosts:stdCosts,jkPlan:jkPlan,
+      smSeen:smSeen,smNotes:smNotes,smParts:smParts,smPending:smPending,smDropped:smDropped,smMade:smMade,smDocs:smDocs,custLogos:custLogos,bufSnaps:bufSnaps,styleEdits:styleEdits,chartEdits:chartEdits,chartColEdits:chartColEdits,fabStock:fabStock,fabricOverrides:fabricOverrides,layOverrides:layOverrides,bufWeeks:bufWeeks,sopDemand:sopDemand,stdCosts:stdCosts,jkPlan:jkPlan,woSeq:Math.max(woSeq, highestWONum()),
       savedAt:ts});
   }catch(e){ console.log('Save failed:',e); saveFailed('could not serialise'); return; }
   var behind=stateBehind(); if(behind){ saveRefused(behind); return; }
@@ -3867,6 +3990,7 @@ var stateLoadedAt='';
 function applyState(s){
   try{
     stateLoadedAt=s.savedAt||'';
+    woSeqRaise(s.woSeq);
     bufWeeks=BUF_WEEKS_CHOICES.indexOf(+s.bufWeeks)>=0 ? +s.bufWeeks : 4; renderBufWeeks();
     sopDemand=(s.sopDemand && s.sopDemand.lines) ? s.sopDemand : {lines:[], pastedAt:null};
     stdCostLoad(s.stdCosts); stdCostRender(); jkLoad(s.jkPlan);
