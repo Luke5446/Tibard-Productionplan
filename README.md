@@ -1,5 +1,25 @@
 # Tibard-Productionplan
 
+## Two editor PCs and the published file
+
+Since 4 Dec 2026 an editor PC takes from the published `data.json` whatever the
+other editor PC has published since this PC last matched it: works orders raised
+there, lines completed there, a newer sales order or fabric stock paste. It
+looks on open, every 10 minutes, and before each publish, and shows one message
+listing what it took. A works order number used on both PCs for different work
+(a split or a new works order raised before the other PC's publish was seen) is
+moved to a fresh number on this PC, and the message says so - reprint those.
+The next number is never below the highest number ever published (`woSeq` in
+the state and in `data.json`), so a number handed out on one PC is not handed
+out again on the other. Each works order carries a `uid` from birth; older ones
+are matched by created day, codes and quantity.
+
+Why: on 3 Dec 2026 the 13:52 publish came from a PC that had not seen the 13:17
+publish, so Gail's six EGO embroidery works orders WO-2132 to WO-2137 and WO-2138
+were wiped and their numbers given to other work. They were put back in
+`data.json` as WO-2157 to WO-2163 (`recoveredFrom` on each). Test:
+`tests/test-pubmerge.js`.
+
 ## The cutting room log
 
 Printing a works order pushes its fabric lines (the main cloth and any extra,
