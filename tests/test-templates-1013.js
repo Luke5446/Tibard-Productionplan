@@ -38,7 +38,7 @@ const path = require('path');
  }, CODES);
 
  CODES.forEach(c=>ck(c+' resolves to its own one-size record', r[c].code===c&&r[c].size===null&&r[c].one&&r[c].printable, r[c]));
- ck('366 styles in the master', r.count===366, r.count);
+ ck('367 styles in the master', r.count===367, r.count);
  const cb=r.CBAPP054964PG, wcl=r.WCL222203, wag=r.WAGHTM016007, hic=r.OHHICAPP062803DEN, pl=r.OHAPP063015HP1S;
  ck('Ciao Bella: PC2064ECO at A3, 0.5 m, All Costings agrees', cb.fab==='PC2064ECO:A3:0.5'&&cb.usage[0]==='PC2064ECO'&&cb.usage[1]===0.5&&cb.usage[2]==='All Costings', [cb.fab,cb.usage]);
  ck('Ciao Bella: waist apron thread at 30, grey 09963 and the Tibard label tape coded, own logo and placement', cb.kind==='APW'&&cb.thread===30&&cb.codes==='CMP-THR-EP80-09963-64+CMP-LBL-NYL-25-01'&&cb.brand==='Embroidery'&&cb.logo==='data:image/jpeg'&&cb.place==='data:image/jpeg'&&cb.stock===false&&cb.chart===3, cb);
@@ -293,6 +293,12 @@ const path = require('path');
  ck('CQHT016003 (1 Dec 2026): the Chiquito black velcro skull cap is HT016003 embroidered with the small blue gecko, embroidery only, one size, with the gecko as its own branding and the design details; GIRHT016003 untouched', r25==='CQHT016003|one|embonly|0|HT016003|Chiquito (Big Table Group)|Embroidery|data:image/jpeg|own|design|Giraffe (Boparan Group)|gir', r25);
  d=await printOf('CQHT016003',10);
  ck('CQHT016003 print: the branding band with the front of the hat wording, the stitch count and the logo', d.text.includes('CUSTOMER BRANDING')&&d.text.includes('front of the hat')&&d.text.includes('1395')&&d.imgs>=1, [d.imgs, d.text.slice(0,300)]);
+
+ const r26=await p.evaluate(()=>{ const c='WAGSB077403L', h=styleForCode(c); if(!h) return null; const s=h.style, b=styleForCode('WAGSB077403').style, u=fabricUsageFor(c);
+   return [s.code, h.size===null&&s.oneSize?'one':'', s.variant, s.customer, s.fabrics.map(f=>f[1]+':'+f[2]+':'+f[3]).join('+'), u&&[u.code,u.metres,u.source].join('/'), s.trims.map(t=>t[3]).join('+'), s.trims[5][2], /128 cm/.test(s.trims[5][1])?'cut128':'', s.mfg.length, s.fin.length, /loose end/i.test(s.mfg[8])?'loose':'', s.chart, STYLE_MASTER.charts[s.chart][0][3], (STYLE_MASTER.chartCols[s.chart]||[]).length, s.brandType, smIsStockStyle(c)?'stock':'own', b.trims[5][2], STYLE_MASTER.charts[b.chart][0][3]].join('|'); });
+ ck('WAGSB077403L (7 Dec 2026): the longer-strap Wagamama staff bag cloned from WAGSB077403, one size on PVC600D03 at D7 (All Costings 0.2), the same coded trims, 1.42 m of webbing cut at 128 cm, the loose end in the long webbing step, its own chart at 114 cm; the standard bag untouched', r26==='WAGSB077403L|one|WAGSB0774|Wagamama|PVC600D03:D7:0.17|PVC600D03/0.2/All Costings|CMP-THR-EP80-09700-03+CMP-LBL-NYL-25-01+TAXTABWAG07/01+++|1.42|cut128|11|2|loose|WAGSB077403L-MEAS|114 cm (± 2)|5||stock|1.21|93 cm (± 2)', r26);
+ d=await printOf('WAGSB077403L',60);
+ ck('WAGSB077403L print: the longer strap wording, the 128 cm cut, 114 cm on the chart, the loose end, no branding band', d.text.includes('LONGER STRAP')&&d.text.includes('cut 1 at 14 cm and 1 at 128 cm')&&d.text.includes('114 cm (± 2)')&&d.text.includes('loose end')&&d.text.includes('multiples of 60')&&!d.text.includes('CUSTOMER BRANDING'), d.text.slice(0,200));
 
  console.log('errors:', errs.length?errs.join(' | '):'none');
  console.log(fails?('FAILED '+fails):'ALL PASSED');
