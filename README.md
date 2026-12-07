@@ -737,3 +737,11 @@ all 6, hold any not used on the order on the shelf), and `OHCJSMOXFORD4015`
 (navy, size 40) on the white size's markers with the X133 navy eco cloth
 PC2015ECO. Both works orders (S-OH118344, S-OH118245) go to the To cut list
 on the next editor load.
+
+7 Dec 2026, order 118245: a shared logo group sitting under garments that
+each already list their own logos (a logo line per garment, not a name, no
+bigger than the garment) is the top of the block below, not the block
+above's. The whites' "Solina Logo - Left Chest" (5 = 2+3 either way) was
+printed on the two navy Oxford works orders as a second left-chest logo. A
+top group over garments the sheet never shows (stock held) stays shared with
+no works order here to print it on. Test: `tests/test-smblock.js`.

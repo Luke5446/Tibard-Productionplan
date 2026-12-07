@@ -86,7 +86,7 @@ const sheet=[
  console.log('tab     ->', JSON.stringify(tab)); console.log('viewer  ->', JSON.stringify(v));
  const shared6='31|Solina Logo - Left Che ; 31|Essential Cuisine Blue ; 31|Rich Sauces BLue Logo  ; 31|Zafron Foods Logo - Ri ; 30|Essential Cuisine Logo ; 30|Solina Logo - Right Sl';
  const pass = /4 lines ready/.test(r1)
-   && n==='OH-10*[14-41] OH-11*[14-41] OH-12*[14-41] OH-13*[14-41] OH-16>OH-15 OH-18>OH-17 OH-19>OH-17 OH-26>OH-25 OH-27>OH-25 OH-40>OH-39 OH-42*[14-41] OH-43*[14-41] OH-46>OH-45 OH-48>OH-47 OH-60>OH-59 OH-61>OH-59 OH-62>OH-59'
+   && n==='OH-10*[14-41] OH-11*[14-41] OH-12*[14-41] OH-13*[14-41] OH-16>OH-15 OH-18>OH-17 OH-19>OH-17 OH-26>OH-25 OH-27>OH-25 OH-40>OH-39 OH-42*[14-41] OH-43*[14-41] OH-46>OH-45 OH-48>OH-47 OH-60*[63-999999] OH-61*[63-999999] OH-62*[63-999999]'
    && made==='S-OH116105-Pt1:OHCJSMOXFORD3815:15 S-OH116105-Pt2:OHCJSMOXFORD4215:17 S-OH116105-Pt3:OHCJSMOXFORD4815L:25 S-OH116105-Pt4:OHCJSMOXFORD5615:39'
    && logos.stock===true && logos.p1===shared6+' ; 1|1 - 38" - Jess Nghiem-' && logos.p3===shared6+' ; 3|3 - 48" - Rob Hamilton ; 4|4 - 48" - Andy Beattie' && logos.p4===shared6+' ; 19|19 - 56" - Various - U'
    && /^Yes/.test(pr.emb) && pr.lines.length===8 && pr.lines[0]==='each garment|Solina Logo - Left Che' && pr.lines[6]==='3 \u00d7|3 - 48&quot; - Rob Ham'
