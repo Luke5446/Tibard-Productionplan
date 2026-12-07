@@ -140,6 +140,8 @@ data editor and travels to the team inside `data.json` on the next Publish.
 | `templates-2026-11-27.json` | That record for the costing app. |
 | `CQHT016003-Chiquito-design-sheet.png` | The Wilcom design sheet for the Chiquito gecko: "Small Gecko - 4cm (002)", 40.2 x 19.5 mm, 1395 stitches, 1 colour change, Madeira Polyneon 40 1829 blue, £1.40. In the app as the embroidery-only style CQHT016003 (Sage: BLACK VELCRO FASTEN SKULL CAP + BLUE GECKO LOGO), cloned from the Giraffe hat GIRHT016003: HT016003 picked from stock, embroidered to the front and booked in as CQHT016003. First works order S-TIB876613-Pt1 (Big Table Group - Chiquitos). The sized round caps CQHT0152SS03..XL03 carry the same gecko in Sage but have no record yet. |
 | `templates-2026-12-01.json` | That record for the costing app. |
+| `WAGSB077403L-Wagamama.xlsx` | Stock work order for WAGSB077403L, the Wagamama staff bag with the LONGER jacquard webbing strap and a loose end (Gail; created from SR1125, SR1127 approved 28/6/23 and to bulk): the same bag as WAGSB077403 with 1.42 m of webbing per bag (cut 14 cm + 128 cm, against 14 + 107 cm), the long webbing threaded through the buckle then the tri glide with the loose end double turned, 114 cm fully extended (93 cm on the standard bag), and the straps put inside the bag at finishing. In the app as style WAGSB077403L, cloned from WAGSB077403; the sheet rates it 0.17 m, All Costings 0.20 m. |
+| `templates-2026-12-07.json` | That record for the costing app. |
 | `thread-standards-2026-09-28.json` | The thread standards (chef jacket 220 m, chef trousers 150 m, bib apron 70 m, waist apron 30 m) and every baked-in record with its main thread row set to them, for the costing app. |
 
 ## Thread standards
