@@ -4592,6 +4592,21 @@ function smSharedNotes(ls, out, prev, here){
       if(!n) garmentsSince++;
     });
     if(cur && cur.open){ cur.open=false; }
+    // A group under garments that each already list their own logos (a logo
+    // line per garment, not a name, no bigger than the garment) is not
+    // theirs: sales described those garments line by line, and this group
+    // is the TOP of the block below - stock-held white jackets the sheet
+    // never shows. Order 118245 (7 Dec 2026): the navy Oxfords at lines 2
+    // and 6 each carried their chest logo, name and sleeve logo; the whites'
+    // "Solina Logo - Left Chest" at line 11 (5 = 2+3 either way) was printed
+    // on the navy works orders as a second left-chest logo.
+    groups.forEach(function(g){
+      if(g.top) return;
+      var gs=ls.filter(function(o){ return o.cat.indexOf('NOTE')!==0 && o.seq>=g.from && o.seq<=g.first-1; });
+      if(!gs.length) return;
+      var described=gs.every(function(o){ return out.some(function(n){ return n.forKey===o.key && !n.shared && n.kind==='logo' && !smNameLine(n.desc) && (n.qty||0)<=(o.qty||0); }); });
+      if(described) g.top=true;
+    });
     var changed=false;
     groups.forEach(function(g,i){
       var covers;
@@ -4610,6 +4625,9 @@ function smSharedNotes(ls, out, prev, here){
         // not this block's. Order 118344: "5 x" lines for a 5-unit stock
         // jacket landed on the 4-unit Cheshire below them (30 Nov 2026).
         var tol=Math.max(1, 0.1*sum);
+        // a top group over garments the sheet does not show (stock held) is
+        // theirs: it stays shared, with nothing here to print it on
+        if(g.top && !keys.length){ n.covers=covers; n.coverKeys=[]; return; }
         if(!sum || (q<sum && sum-q>tol) || (q>sum && q-sum>0.1*sum)){ delete n.shared; delete n.covers; delete n.coverKeys; changed=true; }
         else { n.covers=covers; n.coverKeys=keys; } });
     });
