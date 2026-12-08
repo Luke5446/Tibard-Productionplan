@@ -142,6 +142,7 @@ data editor and travels to the team inside `data.json` on the next Publish.
 | `templates-2026-12-01.json` | That record for the costing app. |
 | `WAGSB077403L-Wagamama.xlsx` | Stock work order for WAGSB077403L, the Wagamama staff bag with the LONGER jacquard webbing strap and a loose end (Gail; created from SR1125, SR1127 approved 28/6/23 and to bulk): the same bag as WAGSB077403 with 1.42 m of webbing per bag (cut 14 cm + 128 cm, against 14 + 107 cm), the long webbing threaded through the buckle then the tri glide with the loose end double turned, 114 cm fully extended (93 cm on the standard bag), and the straps put inside the bag at finishing. In the app as style WAGSB077403L, cloned from WAGSB077403; the sheet rates it 0.17 m, All Costings 0.20 m. |
 | `templates-2026-12-07.json` | That record for the costing app. |
+| `templates-2026-12-08.json` | OHAP300505 (maroon OH bib apron) with its fabric changed from PC2005 (maroon 195 gsm) to PC2X13306 (burgundy X133 200 gsm, Tiajo); All Costings usage line switched too so live works orders and the cutting log write off PC2X13306 (Luke, 8 Dec 2026). |
 | `thread-standards-2026-09-28.json` | The thread standards (chef jacket 220 m, chef trousers 150 m, bib apron 70 m, waist apron 30 m) and every baked-in record with its main thread row set to them, for the costing app. |
 
 ## Thread standards

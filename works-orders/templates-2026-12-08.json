@@ -1,0 +1,84 @@
+{
+ "styles": [
+  {
+   "code": "OHAP300505",
+   "name": "Maroon Bib apron OH ties and towel loop",
+   "desc": "BIB APRON · No pocket OH non tangle ties OH towel loop",
+   "lectra": "Ap3005b variant 3005lrge butchers width",
+   "chart": "OHAP300505-MEAS",
+   "fabrics": [
+    [
+     "Burgundy 65% recycled polyester / 35% cotton 200 gsm X133 colour 133 (Tiajo) — rating 1.00 m — was PC2005 maroon 195 gsm, changed to PC2X13306 8 Dec 2026",
+     "PC2X13306",
+     "B3",
+     1.0,
+     1.99
+    ]
+   ],
+   "trims": [
+    [
+     "Thread - main",
+     "Coats epic 80's maroon 03944",
+     70
+    ],
+    [
+     "OH centre fold label",
+     "Oliver harvey woven british button label set into right side seam as worn. 4cm down from top edge."
+    ],
+    [
+     "OH care label",
+     "Oliver harvey wash instructions set under OH woven label right side seam as worn / Wash - 65% polyester 35% cotton/60 degree wash / tumble dry/ 2 dot iron/do not bleach / p dry clean"
+    ],
+    [
+     "OH non tangle ties",
+     "OH black non tangle ties cut at 100cm. heat sealed at ends."
+    ],
+    [
+     "OH towel loop",
+     "OH black non tangle tape cut at 39cm to make towel loop"
+    ]
+   ],
+   "mfg": [
+    "Make neck strap. Fold in half and enclose raw edges. Edge stitch long edge to close seam.",
+    "Set bib facing and insert neck straps. Edge stitched side of neck strap to be set to outside edge of bib and ensure good side of strap to topside.",
+    "Bib facing - Fold in 10mm to neaten lower edge. Edge stitch lower edge of facing which forms 5.5cm topstitching to front",
+    "Top of bib 6MM TOPSTITCHED.",
+    "Armhole double turned and topstitching to finish 6mm from edge. Cut towel loop at 39cm. Fold loop in half and set towel loop 17cm from cut edge of left side seam as worn. Stitch down towel loop to follow armhole stitching.",
+    "Hem - double turned and topstitching to finish 12mm from edge",
+    "Sides - double turned and topstitching to finish 12mm from edge. Insert waist tie. Insert labels right side as worn. Set 4cm down from top edge. OH woven label on top.",
+    "NOTE- Neaten armholes before side seam neatened",
+    "Fold waist tie back on itself to fall away from garment and edge stitch down to width of strap to secure."
+   ],
+   "fin": [
+    "Check ,trim, press and fold in tissue. set product sticker to bottom right hand corner of tissue."
+   ],
+   "machMins": null,
+   "finMins": null,
+   "cutBatch": 25,
+   "cutMins": 15,
+   "tol": "Tolerance ± 1 cm",
+   "oneSize": true,
+   "variant": "3005LRGE",
+   "note": "Fabric changed from PC2005 to PC2X13306 (Luke, 8 Dec 2026)."
+  }
+ ],
+ "charts": {
+  "OHAP300505-MEAS": [
+   [
+    "91.5cm",
+    "27cm",
+    "53cm",
+    "93CM",
+    ""
+   ]
+  ]
+ },
+ "chartCols": {
+  "OHAP300505-MEAS": [
+   "Width (skirt)",
+   "ACROSS BIB",
+   "NECKSTRAP",
+   "Length from bib to hem"
+  ]
+ }
+}
