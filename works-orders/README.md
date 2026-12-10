@@ -157,9 +157,10 @@ in and again on every load, unless it carries `threadOwn: true`. The costing
 app should apply the same rule when a record is created there.
 
 **10 Dec 2026 — leather hides.** `LEATHERHIDE` is written off by the whole hide
-(see FABRIC.md, "Leather hides"). Added as a fabric line, rated as a fraction of
-a hide: the APP0630 leather-loop aprons OHAPP0630682KP, OHAPP0630681KP,
-OHAPP0630242KP, OHAPP063068HP2, OHAPP063014HP2 and the strap OHTAB222/LT at
-0.0049 (14 cm loop); OHAPP063015HP1S rated 0.0049 (was blank); the APP0612/0610
-aprons OHAPP061203DEN, OHAPP0612GD, OHAPP061268, OHAPP0610241 at 0.04
-(provisional, four pieces). Test `tests/test-hides.js`.
+(see FABRIC.md, "Leather hides"). Every leather style carries it as a fabric
+line, rated from the cutting room's count of pieces a hide: AP0630 14 cm loop
+400 a hide = 0.0025 (OHAPP063015HP1S, 0630682KP, 0630681KP, 0630242KP, 063068HP2,
+063014HP2, OHTAB222/LT); NKSTP62 62 cm strap 80 a hide = 0.0125 (OHAP3005 CTLC
+aprons, OHSTRAPNECKADJL/LC, was 0.021); variant 0610 trim 40 garments a hide =
+0.025 (OHAPP061203DEN, OHAPP0612GD, OHAPP061268, OHAPP0610241); OHSTRAP222/LT
+stays 0.033 a pair (60 straps a hide). Test `tests/test-hides.js`.
