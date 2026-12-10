@@ -155,3 +155,11 @@ tabs have none). A second thread row, a contrast colour, keeps its own figure.
 A record imported from the costing app is brought to the standard as it comes
 in and again on every load, unless it carries `threadOwn: true`. The costing
 app should apply the same rule when a record is created there.
+
+**10 Dec 2026 — leather hides.** `LEATHERHIDE` is written off by the whole hide
+(see FABRIC.md, "Leather hides"). Added as a fabric line, rated as a fraction of
+a hide: the APP0630 leather-loop aprons OHAPP0630682KP, OHAPP0630681KP,
+OHAPP0630242KP, OHAPP063068HP2, OHAPP063014HP2 and the strap OHTAB222/LT at
+0.0049 (14 cm loop); OHAPP063015HP1S rated 0.0049 (was blank); the APP0612/0610
+aprons OHAPP061203DEN, OHAPP0612GD, OHAPP061268, OHAPP0610241 at 0.04
+(provisional, four pieces). Test `tests/test-hides.js`.

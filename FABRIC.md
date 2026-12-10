@@ -575,3 +575,40 @@ tile or the red *Needs ordering* chip lists only those fabrics.
 Complete a works order on this version, tick it on the Fabric tab, press
 *Export ticked (CSV)*, and save the file to the shared folder. The routine takes it within five minutes; the movement shows in Sage's stock item history with Reference1
 `Cutting` and the works order number as the second reference.
+
+## Leather hides (10 Dec 2026)
+
+Leather is not cloth. Sage holds `LEATHERHIDE` (full leather hide, mahogany,
+£222.75) by the **hide**: the unit says Metre, but 1 = one hide, and a style's
+rating is the fraction of a hide one garment takes (0.021 = about 48 straps a
+hide; 0.0049 = about 200 of the 14 cm loops). The cutting room cuts a hide down
+into straps and whatever is over stays in cutting, not in Sage, until the next
+order, so a hide is used up the moment it is cut into (Luke, 10 Dec 2026: 90 cm
+straps, 40 to a hide, an order for 30 still takes the hide).
+
+- `HIDE_CODES` names the codes stocked by the hide; `isHideCode`, `hideStd`.
+- The **standard** for a hide line is **whole hides, rounded up** from rating ×
+  quantity, with no 3 cm per ply and no plies (`fabricStdFor`). 50 straps at
+  0.021 = 1.05 → 2 hides; 30 = 0.63 → 1.
+- Whatever decided the main cloth (a marker, a lay plan, All Costings), a hide
+  on the works order data is a line of its own (`fabricUsageBase` adds it),
+  so the Pilot Light apron's leather loop reaches the cutting log although the
+  marker AP0630100 decides the navy. A hide is never taken as the contrast.
+- The **cutting log** pre-fills whole hides, labels the box "hide(s)", and
+  turns a part hide typed into the next whole one (asking first). "Cut for N"
+  works out hides for N.
+- The **write-off file** carries whole hides.
+- The **printed works order** shows "0.021 of a hide (48 a hide)" and
+  "2 hides (whole hides: a hide cut into is written off)".
+- `fabFixHides` runs on every load: a completed line not yet written off is
+  re-rated to whole hides, and given the hide line where the record was frozen
+  before the style carried one. A line already written off is left as Sage was
+  told; the difference is settled by a count of the hides on the shelf.
+
+Styles carrying the hide as a fabric line (10 Dec 2026): the OHAP3005 CTLC
+aprons and OHSTRAPNECKADJL/LC (62 cm strap, 0.021), OHSTRAP222/LT (74 cm × 2,
+0.033), the APP0630 leather-loop aprons OHAPP063015HP1S / 0630682KP / 0630681KP
+/ 0630242KP / 063068HP2 / 063014HP2 and OHTAB222/LT (14 cm loop, 0.0049), and
+the APP0612/0610 aprons OHAPP061203DEN / 0612GD / 061268 / 0610241 (four pieces,
+0.04 provisional until the cutting room confirms the short pieces). The KPLN
+aprons buy the strap in, and the Knoops apron's loop is cocoa cloth: no hide.
