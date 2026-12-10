@@ -583,7 +583,7 @@ Leather is not cloth. Sage holds `LEATHERHIDE` (full leather hide, mahogany,
 rating is the fraction of a hide one garment takes. The cutting room cuts a hide
 down into straps and whatever is over stays in cutting, not in Sage, until the
 next order, so a hide is used up the moment it is cut into (Luke, 10 Dec 2026:
-an order for 30 straps at 40 a hide still takes the hide).
+an order for 30 straps at 40 a hide still takes the hide, or the half).
 
 The cutting room's count (scan `fabric-writeoff/Leather_straps_costings_cutting_room_2026-12-10.pdf`
 in the project files):
@@ -599,20 +599,23 @@ The KPLN aprons buy the strap in, and the Knoops apron's loop is cocoa cloth:
 no hide.
 
 - `HIDE_CODES` names the codes stocked by the hide; `isHideCode`, `hideStd`.
-- The **standard** for a hide line is **whole hides, rounded up** from rating ×
-  quantity, with no 3 cm per ply and no plies (`fabricStdFor`). 50 straps at
-  0.0125 = 0.63 → 1 hide; 120 = 1.5 → 2.
+- The **standard** for a hide line is **half hides, rounded up** from rating ×
+  quantity (`HIDE_STEP`), with no 3 cm per ply and no plies (`fabricStdFor`).
+  The cutting room often cuts just half a hide (Luke, 10 Dec 2026). 30 straps
+  at 0.0125 = 0.375 → 0.5; 50 = 0.63 → 1; 100 = 1.25 → 1.5.
 - Whatever decided the main cloth (a marker, a lay plan, All Costings), a hide
   on the works order data is a line of its own (`fabricUsageBase` adds it),
   so the Pilot Light apron's leather loop reaches the cutting log although the
   marker AP0630100 decides the navy. A hide is never taken as the contrast.
-- The **cutting log** pre-fills whole hides, labels the box "hide(s)", and
-  turns a part hide typed into the next whole one (asking first). "Cut for N"
+- The **cutting log** pre-fills half hides, labels the box "hide(s)", and
+  turns a part hide typed into the next half (asking first). "Cut for N"
   works out hides for N.
-- The **write-off file** carries whole hides.
+- The **write-off file** carries half hides.
 - The **printed works order** shows "0.0125 of a hide (80 a hide)" and
-  "1 hide (whole hides: a hide cut into is written off)".
+  "1 hide (half hides: a hide cut into is written off to the half)".
 - `fabFixHides` runs on every load: a completed line not yet written off is
-  re-rated to whole hides, and given the hide line where the record was frozen
+  re-rated to half hides, and given the hide line where the record was frozen
   before the style carried one. A line already written off is left as Sage was
-  told; the difference is settled by a count of the hides on the shelf.
+  told; the difference is settled by a count of the hides on the shelf, which
+  rounds DOWN to the half (3.2 on the shelf is 3). Catch-up 10 Dec 2026: Sage
+  3.85, counted 3.2 → 3, written off 0.85 ref "Leather catch-up".
