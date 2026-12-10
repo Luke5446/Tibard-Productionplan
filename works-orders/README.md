@@ -155,3 +155,12 @@ tabs have none). A second thread row, a contrast colour, keeps its own figure.
 A record imported from the costing app is brought to the standard as it comes
 in and again on every load, unless it carries `threadOwn: true`. The costing
 app should apply the same rule when a record is created there.
+
+**10 Dec 2026 — leather hides.** `LEATHERHIDE` is written off by the half hide
+(see FABRIC.md, "Leather hides"). Every leather style carries it as a fabric
+line, rated from the cutting room's count of pieces a hide: AP0630 14 cm loop
+400 a hide = 0.0025 (OHAPP063015HP1S, 0630682KP, 0630681KP, 0630242KP, 063068HP2,
+063014HP2, OHTAB222/LT); NKSTP62 62 cm strap 80 a hide = 0.0125 (OHAP3005 CTLC
+aprons, OHSTRAPNECKADJL/LC, was 0.021); variant 0610 trim 40 garments a hide =
+0.025 (OHAPP061203DEN, OHAPP0612GD, OHAPP061268, OHAPP0610241); OHSTRAP222/LT
+stays 0.033 a pair (60 straps a hide). Test `tests/test-hides.js`.

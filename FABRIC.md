@@ -575,3 +575,47 @@ tile or the red *Needs ordering* chip lists only those fabrics.
 Complete a works order on this version, tick it on the Fabric tab, press
 *Export ticked (CSV)*, and save the file to the shared folder. The routine takes it within five minutes; the movement shows in Sage's stock item history with Reference1
 `Cutting` and the works order number as the second reference.
+
+## Leather hides (10 Dec 2026)
+
+Leather is not cloth. Sage holds `LEATHERHIDE` (full leather hide, mahogany,
+£222.75) by the **hide**: the unit says Metre, but 1 = one hide, and a style's
+rating is the fraction of a hide one garment takes. The cutting room cuts a hide
+down into straps and whatever is over stays in cutting, not in Sage, until the
+next order, so a hide is used up the moment it is cut into (Luke, 10 Dec 2026:
+an order for 30 straps at 40 a hide still takes the hide, or the half).
+
+The cutting room's count (scan `fabric-writeoff/Leather_straps_costings_cutting_room_2026-12-10.pdf`
+in the project files):
+
+| Piece | Cut | Per hide | Rating | Styles |
+|---|---|---|---|---|
+| Variant 0610 leather trim (long neck strap + 3 short pieces) | 90 cm × 3.2 cm | 40 garments | 0.025 | OHAPP061203DEN, OHAPP0612GD, OHAPP061268, OHAPP0610241 |
+| Short neck ties | 70 cm × 3.2 cm | 60 | 0.033 per pair (2 straps) | OHSTRAP222/LT |
+| NKSTP62 lobster clasp strap | 62 cm × 2.5 cm | 80 | 0.0125 | OHAP3005241/222CTLC, OHAP300531/222CTLC, OHSTRAPNECKADJL/LC |
+| AP0630 leather loop | 14 cm × 2.5 cm | 400 | 0.0025 | OHAPP063015HP1S, 0630682KP, 0630681KP, 0630242KP, 063068HP2, 063014HP2, OHTAB222/LT |
+
+The KPLN aprons buy the strap in, and the Knoops apron's loop is cocoa cloth:
+no hide.
+
+- `HIDE_CODES` names the codes stocked by the hide; `isHideCode`, `hideStd`.
+- The **standard** for a hide line is **half hides, rounded up** from rating ×
+  quantity (`HIDE_STEP`), with no 3 cm per ply and no plies (`fabricStdFor`).
+  The cutting room often cuts just half a hide (Luke, 10 Dec 2026). 30 straps
+  at 0.0125 = 0.375 → 0.5; 50 = 0.63 → 1; 100 = 1.25 → 1.5.
+- Whatever decided the main cloth (a marker, a lay plan, All Costings), a hide
+  on the works order data is a line of its own (`fabricUsageBase` adds it),
+  so the Pilot Light apron's leather loop reaches the cutting log although the
+  marker AP0630100 decides the navy. A hide is never taken as the contrast.
+- The **cutting log** pre-fills half hides, labels the box "hide(s)", and
+  turns a part hide typed into the next half (asking first). "Cut for N"
+  works out hides for N.
+- The **write-off file** carries half hides.
+- The **printed works order** shows "0.0125 of a hide (80 a hide)" and
+  "1 hide (half hides: a hide cut into is written off to the half)".
+- `fabFixHides` runs on every load: a completed line not yet written off is
+  re-rated to half hides, and given the hide line where the record was frozen
+  before the style carried one. A line already written off is left as Sage was
+  told; the difference is settled by a count of the hides on the shelf, which
+  rounds DOWN to the half (3.2 on the shelf is 3). Catch-up 10 Dec 2026: Sage
+  3.85, counted 3.2 → 3, written off 0.85 ref "Leather catch-up".

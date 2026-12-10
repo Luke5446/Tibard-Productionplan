@@ -132,7 +132,7 @@ const URL='file://'+require('path').join(__dirname,'..','index.html')+'?edit';
    && r.brown==='PC2082ECO|PC2082ECO/1/All Costings/|6|thread|chart'
    && r.rs515==="Rick Stein's Cookery School|CO5015ECO|1|CO5015ECO/1/All Costings/|4|brand|artwork|own"
    && r.navy3005==='5/4/clean|5/3/clean|4/4/clean|6/5/clean|PC2015ECO/0.805/marker 300501/|PC2015ECO/1.1/works order data/'
-   && r.rebuilt==='0|CO5241ECO+CO5222ECO+LEATHERHIDE|CO5241ECO/1/All Costings/CO5222ECO:0.1+LEATHERHIDE:0.021|3|PC2001ECO/0.805/marker 300501/|none|6'
+   && r.rebuilt==='0|CO5241ECO+CO5222ECO+LEATHERHIDE|CO5241ECO/1/All Costings/CO5222ECO:0.1+LEATHERHIDE:0.0125|3|PC2001ECO/0.805/marker 300501/|none|6'
    && r.cjmls==='CJM0193--01|SS|0193LSMESH|PC2001ECO/1.25+MESHPW31401/0.25|PC2001ECO/1.25/All Costings/MESHPW31401:0.25|PC2003ECO+MESH2290903|lectra|pocket'
    && r.bettys==='Bettys|CO5001ECO|CO5001ECO/0.8/All Costings/|brand|artwork|chart|own'
    && r.star==='BRG Star Ltd|0631WPFT|PC2003ECO/0.45/marker 0631WPFT01/|marker|brand|artwork|place|own'
