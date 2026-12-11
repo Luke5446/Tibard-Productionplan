@@ -3309,7 +3309,10 @@ function absorbPublishedWOs(s){
       // raised here under another number, and published under this one: take the published number
       var twin=WOs.find(function(w){ return isAuto(w) && !localByRef[key] && woIdSame(w, p); });
       if(twin){ move(twin, p.ref, ', as published'); return; }
-      if(baseDay && (p.createdAt||'')<baseDay) return;   // older: this PC may have removed it on purpose
+      // older: this PC may have removed it on purpose - unless the record was put
+      // back into data.json since (recoveredAt, as for the works orders lost when a
+      // browser was cleared overnight on 10-11 Dec 2026: WO-2297..2305)
+      if(baseDay && (p.createdAt||'')<baseDay && (p.recoveredAt||'')<baseDay) return;
       var done=(hist[key]||[]).some(function(c){ return (c.createdAt||'')===(p.createdAt||''); });
       if(done) return;                           // completed here already
     }
