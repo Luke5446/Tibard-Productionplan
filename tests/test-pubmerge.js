@@ -23,7 +23,8 @@ const row=c=>({code:c,desc:c,inStock:5,onSOP:0,onPOP:0,s1m:1,s3m:3,s6m:6,s12m:12
           {ref:'WO-2157',start:'2026-12-03',due:'2026-12-17',items:[{code:'EGOCICJ01935201',qty:12}],createdAt:'2026-12-03',embOnly:true,recoveredFrom:'WO-2132'}, // the EGO one, renumbered in the repo
           {ref:'WO-2140',start:'2026-12-03',due:'2026-12-21',items:[{code:'A1',qty:7}],createdAt:'2026-12-03'},   // a different WO-2140 raised on the other PC
           {ref:'WO-2150',start:'2026-12-03',due:'2026-12-14',items:[{code:'OHCJSMOXFORD4001',qty:9}],createdAt:'2026-12-03'},   // raised on the other PC
-          {ref:'WO-1900',start:'2026-11-01',due:'2026-11-14',items:[{code:'A1',qty:1}],createdAt:'2026-11-01'}],   // old: removed here on purpose (base set below)
+          {ref:'WO-1900',start:'2026-11-01',due:'2026-11-14',items:[{code:'A1',qty:1}],createdAt:'2026-11-01'},   // old: removed here on purpose (base set below)
+          {ref:'WO-1901',start:'2026-11-01',due:'2026-11-14',items:[{code:'A1',qty:2}],createdAt:'2026-11-01',recoveredAt:'2026-12-04'}],   // old, but put back into the repo since the base: taken
      completedWOs:[{ref:'WO-2131',code:'A1',desc:'A1',qty:5,start:'2026-12-02',due:'2026-12-10',completed:'2026-12-04',createdAt:'2026-12-02'}]};  // completed on the other PC
    pubBaseNote('2026-12-03T13:00:00.000Z');
    const r=absorbPublishedWOs(pub);
@@ -41,11 +42,11 @@ const row=c=>({code:c,desc:c,inStock:5,onSOP:0,onPOP:0,s1m:1,s3m:3,s6m:6,s12m:12
  await p.close();
  const refs=r1.refs.join('|');
  const pass = r1.r.renumbered.length===2 && /WO-2132 → WO-2157/.test(r1.r.renumbered[0]) && /WO-2140 → WO-2164/.test(r1.r.renumbered[1])
-   && r1.r.added.length===3 && r1.r.completed.length===1
+   && r1.r.added.length===4 && r1.r.completed.length===1
    && refs.includes('WO-2157:EGOCICJ01935201x12') && refs.includes('WO-2164:OHCJSMOXFORD4001x4') && refs.includes('WO-2132:OHAP052031x50') && refs.includes('WO-2140:A1x7') && refs.includes('WO-2150:')
-   && !refs.includes('WO-2131') && !refs.includes('WO-1900') && r1.completed.join()==='WO-2131:A1'
+   && !refs.includes('WO-2131') && !refs.includes('WO-1900') && refs.includes('WO-1901:A1x2') && r1.completed.join()==='WO-2131:A1'
    && r1.woSeq===2165 && r1.nxt==='WO-2165' && r1.base==='2026-12-04T10:00:00.000Z'
-   && r2.r===null && r2.n===5 && r3.woSeq===2165 && r3.uid && r3.newRef==='WO-2166' && alerts.length===1 && /Taken from the planner published/.test(alerts[0]);
+   && r2.r===null && r2.n===6 && r3.woSeq===2165 && r3.uid && r3.newRef==='WO-2166' && alerts.length===1 && /Taken from the planner published/.test(alerts[0]);
  console.log('alert:', alerts.length, (alerts[0]||'').slice(0,400).replace(/\n/g,' / '));
  console.log(pass?'PASS':'FAIL'); console.log('errors:', errs.length?errs.join('\n'):'none'); await b.close();
 })();

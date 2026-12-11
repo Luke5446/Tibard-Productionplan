@@ -38,7 +38,7 @@ const path = require('path');
  }, CODES);
 
  CODES.forEach(c=>ck(c+' resolves to its own one-size record', r[c].code===c&&r[c].size===null&&r[c].one&&r[c].printable, r[c]));
- ck('367 styles in the master', r.count===367, r.count);
+ ck('368 styles in the master', r.count===368, r.count);
  const cb=r.CBAPP054964PG, wcl=r.WCL222203, wag=r.WAGHTM016007, hic=r.OHHICAPP062803DEN, pl=r.OHAPP063015HP1S;
  ck('Ciao Bella: PC2064ECO at A3, 0.5 m, All Costings agrees', cb.fab==='PC2064ECO:A3:0.5'&&cb.usage[0]==='PC2064ECO'&&cb.usage[1]===0.5&&cb.usage[2]==='All Costings', [cb.fab,cb.usage]);
  ck('Ciao Bella: waist apron thread at 30, grey 09963 and the Tibard label tape coded, own logo and placement', cb.kind==='APW'&&cb.thread===30&&cb.codes==='CMP-THR-EP80-09963-64+CMP-LBL-NYL-25-01'&&cb.brand==='Embroidery'&&cb.logo==='data:image/jpeg'&&cb.place==='data:image/jpeg'&&cb.stock===false&&cb.chart===3, cb);
@@ -303,6 +303,12 @@ const path = require('path');
  ck('WAGSB077403L print: the longer strap wording, the 128 cm cut, 114 cm on the chart, the loose end, no branding band', d.text.includes('LONGER STRAP')&&d.text.includes('cut 1 at 14 cm and 1 at 128 cm')&&d.text.includes('114 cm (± 2)')&&d.text.includes('loose end')&&d.text.includes('multiples of 60')&&!d.text.includes('CUSTOMER BRANDING'), d.text.slice(0,200));
 
  console.log('errors:', errs.length?errs.join(' | '):'none');
+ const r27=await p.evaluate(()=>{ const c='SLAPP063015', h=styleForCode(c); if(!h) return null; const s=h.style, u=fabricUsageFor(c);
+   return [s.code, h.size===null&&s.oneSize?'one':'', s.variant, s.customer||'', s.brandType, s.logoImg?s.logoImg.slice(0,15):'', s.placeImg?'place':'', smIsStockStyle(c)?'stock':'own', s.chart, s.fabrics.map(f=>f[1]+':'+f[2]+':'+f[3]).join('+'), u&&[u.code,u.metres].join('/'), s.trims[0][3], s.trims.length, /9\.5 cm down/.test(s.brandPlace)?'place-text':'', STYLE_MASTER.charts[s.chart].length].join('|'); });
+ ck('SLAPP063015 (11 Dec 2026): the Slug & Lettuce navy short bib apron, one size, variant 0630SLUG, PC6015 0.65 m + the leather hide line, navy 07912 thread, the pink ampersand as its own branding, 8-row chart', r27==='SLAPP063015|one|0630SLUG|Slug & Lettuce (Stonegate Pub Co)|Embroidery|data:image/jpeg|place|own|SLAPP063015-MEAS|PC6015:C3:0.65+LEATHERHIDE:C1:0.0025|PC6015/0.65|CMP-THR-EP80-07912-15|4|place-text|8', r27);
+ d=await printOf('SLAPP063015',50);
+ ck('SLAPP063015 print: the branding band with the top left of the bib wording, the 78 cm length and two images', d.text.includes('CUSTOMER BRANDING')&&d.text.includes('top left-hand corner of the bib')&&d.text.includes('78 cm')&&d.text.includes('86 cm')&&d.imgs>=2, [d.imgs, d.text.slice(0,300)]);
+
  console.log(fails?('FAILED '+fails):'ALL PASSED');
  await b.close(); process.exit(fails||errs.length?1:0);
 })();

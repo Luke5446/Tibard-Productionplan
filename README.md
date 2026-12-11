@@ -317,6 +317,10 @@ completed from the card before the guard is in the history too, flagged
 in** with the same flag, so the warehouse can still make the two Sage
 files for it. Test: `tests/test-embhist.js`.
 
+### Embroidery-only special makes
+
+Since 11 Dec 2026 a line on the special makes tab can be ticked **Embroidery only** (under the line, beside Dismiss) when the customer's code is a plain stock garment with their logo on. The pick code fills in with the longest stock code inside the special code (XYAP300503LOGO picks AP300503) and can be typed over. Raising the line, alone or with Create works orders, asks for no print template and no marker, and the works order comes out embroidery-only like a DTF one: the warehouse picks the stock code, nothing is cut, the embroidery room marks it done and books it in. The sales order, customer and order number come through as for any special make. Lines in the same batch that are not ticked still go through the template and marker checks. Test `tests/test-smemb.js`.
+
 ### DTF transfer works orders
 
 Since 16 Nov 2026 a special make whose code is **TRG** + a Tibard stock code
