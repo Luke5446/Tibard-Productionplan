@@ -216,6 +216,26 @@ and the planner marks a buffer row Clockwork when the stock planner's
 `data.json` tracks its code (the Clockwork code master), on load and after each
 paste. The fabric purchase order file never BULK-prefixes a line now.
 
+## Bulk (untissued) stock on the BULK codes (14 Dec 2026)
+
+Since 14 Dec 2026 the BULK codes are in use again, for non-Tibard garments held
+in Tibard: Oliver Harvey product lands from the container on `BULK` + code
+(`BULKOHAP300515`), untissued, and the home code (`OHAP300515`) holds only what
+has been tissued and is ready to ship. The buffer sheet's In stock (column C)
+folds the BULK item's stock in, so the planner reads column S (StockBulk) and
+takes it back out: **In stock** on the table is the tissued stock, with the bulk
+figure under it as `bulk N`, and the Stock Runway pop-out shows both. Free
+stock, days of stock and the status are measured on the tissued stock, so a
+code shows Critical when the tissued stock runs out even with bulk on the shelf.
+
+A Clockwork code's **WOP REC** is now the finishing (tissuing) it needs: the
+shortfall of tissued stock over the Make-for horizon, capped at the bulk on the
+shelf, and nothing when there is no bulk. In the Create Works Orders box the
+**Finishing only** tick is on by default when a ticked code is a Clockwork code,
+so the works order carries `finishing: true` (valued at the home code's cost
+plus £1, nothing sent to the cutting room). Rows pasted from an older sheet with
+no column S are unchanged (`bulkStock` 0). Test: `tests/test-bulktissue.js`.
+
 ## Make for 4 weeks or 12 weeks
 
 The buffer toolbar's **Make for** toggle sets how many weeks' sales WOP REC
