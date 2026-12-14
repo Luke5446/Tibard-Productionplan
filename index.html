@@ -552,7 +552,7 @@ tr.fab-done td{color:#6b7280}
           <th class="ns" style="width:28px;text-align:center">&#10003;</th>
           <th onclick="sBy('code')" style="width:120px">Code &#8597;</th>
           <th onclick="sBy('desc')" style="width:200px">Description &#8597;</th>
-          <th onclick="sBy('inStock')" style="width:55px;text-align:right">In stock &#8597;</th>
+          <th onclick="sBy('inStock')" style="width:55px;text-align:right" title="Tissued stock, ready to ship. Untissued stock on a BULK code is shown under it as bulk">In stock &#8597;</th>
           <th onclick="sBy('freeStock')" style="width:55px;text-align:right" title="In stock less On SOP, plus pipeline; in blue when it also counts units on a live works order">Free stock &#8597;</th>
           <th onclick="sBy('onSOP')" style="width:50px;text-align:right">On SOP &#8597;</th>
           <th onclick="sBy('onPOP')" style="width:50px;text-align:right" title="On purchase order in Sage (the paste). Clockwork containers from the stock planner show underneath with the date they land: blue when Sage already has the PO, grey when it does not yet">On POP &#8597;</th>
@@ -922,7 +922,15 @@ function loadPaste(){
     if(/^(TIB|OH)-\d+$/i.test(code)){ var dl=mkDemand(c); if(dl) demand.push(dl); continue; }
     // [0]A=Code [1]B=Desc [2]C=InStock [3]D=OnSOP [4]E=OnPOP [5]F=1m [6]G=3m [7]H=6m [8]I=12m
     // (the old sheet's A B M O P T U V W: the same nine, in the same order)
-    var r=mkRow(code,(c[1]||'').trim(),pn(c[2]),pn(c[3]),pn(c[4]),pn(c[5]),pn(c[6]),pn(c[7]),pn(c[8]));
+    // Column S (StockBulk) is the stock on the code's BULK item: since 14 Dec
+    // 2026 the BULK codes hold non-Tibard garments as they land, untissued
+    // (BULKOHAP300515 for OHAP300515). The sheet's In stock (C) folds it in,
+    // so it is taken back out here: In stock is what is tissued and ready to
+    // ship, and the bulk figure sits beside it, so the demand shows when the
+    // tissued stock runs out while the bulk is still there to finish.
+    var bulk=(c.length>=19)?pn(c[18]):0; if(!(bulk>0)) bulk=0;
+    var r=mkRow(code,(c[1]||'').trim(),pn(c[2])-bulk,pn(c[3]),pn(c[4]),pn(c[5]),pn(c[6]),pn(c[7]),pn(c[8]));
+    r.bulkStock=bulk;
     // The new sheet's columns from J on (70-buffer-live.sql): the product
     // category, N = on the Clockwork Bulk list, the lead time, the min level.
     if(c.length>=14){ r.cat=(c[9]||'').trim(); r.clockwork=/^y/i.test((c[13]||'').trim()); r.leadDays=pn(c[14]); r.minLevel=pn(c[15]); }
@@ -1188,7 +1196,17 @@ function demandPrintRows(ref, code, e){
 // container counts or at the end of the four weeks, so it is read there.
 function calcQtys(r){
   if(r.dailyUsage<=0) return {wop:0};
-  if(r.clockwork) return {wop:0};        // bought in from Clockwork: the stock planner's, not production's
+  if(r.clockwork){
+    // Bought in from Clockwork: the stock planner's to order, not production's
+    // to make. But since 14 Dec 2026 the containers land untissued on the BULK
+    // code, and only a finishing works order moves them to the home code, so
+    // the recommendation is what the tissued stock runs short of over the
+    // horizon, capped at the bulk on the shelf (nothing to finish otherwise).
+    var bulkOn=r.bulkStock>0 ? r.bulkStock : 0; if(!bulkOn) return {wop:0};
+    var haveT=r.available + r.onWOP;
+    var needT=r.dailyUsage*makeDays() - haveT;
+    return {wop: needT>0 ? Math.min(Math.ceil(needT), Math.round(bulkOn)) : 0, finishing:true};
+  }
   var conts=(typeof contForCode==='function') ? contForCode(r.code) : [];
   var contQty=0; conts.forEach(function(c){ contQty+=c.qty; });
   // r.available already includes pipeline (completed, awaiting Sage) via recalcPipeline
@@ -2911,9 +2929,9 @@ function rowHTML(r){
   var cbH='<input type="checkbox" class="inc-cb"'+(r.included?' checked':'')+' onclick="event.stopPropagation()" onchange="toggleIncl(\''+esc(r.code)+'\',this.checked)">';
   return '<tr class="'+rowCls+'" id="row-'+id+'" data-code="'+esc(r.code)+'">'
     +'<td style="text-align:center">'+cbH+'</td>'
-    +'<td>'+esc(r.code)+(r.clockwork?' <span class="sm-tag" style="font-size:9px;padding:0 5px" title="On the Clockwork Bulk list: bought in on containers the stock planner tracks. Shown here, left out of the SKU count and % Good, nothing for production to make">CW</span>':'')+'</td>'
+    +'<td>'+esc(r.code)+(r.clockwork?' <span class="sm-tag" style="font-size:9px;padding:0 5px" title="On the Clockwork Bulk list: bought in on containers the stock planner tracks. Shown here, left out of the SKU count and % Good. Nothing to make here: the WOP REC is the finishing (tissuing) of bulk stock, capped at the bulk on the shelf">CW</span>':'')+'</td>'
     +'<td title="'+esc(r.desc)+'" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.desc)+'</td>'
-    +'<td style="text-align:right">'+r.inStock.toLocaleString()+'</td>'
+    +'<td style="text-align:right">'+r.inStock.toLocaleString()+(r.bulkStock>0?'<div style="font-size:9px;font-weight:600;white-space:nowrap;color:#6b7280" title="'+Math.round(r.bulkStock).toLocaleString()+' untissued on the BULK code (BULK'+esc(r.code)+'): landed from the container, not yet finished. A Finishing only works order moves it to this code. In stock above is the tissued stock, ready to ship.">&#128230; bulk '+Math.round(r.bulkStock).toLocaleString()+'</div>':'')+'</td>'
     +'<td style="text-align:right">'+freeH+'</td>'
     +'<td style="text-align:right">'+sopH+'</td>'
     +'<td style="text-align:right">'+popH+'</td>'
@@ -3012,6 +3030,7 @@ function openRWModal(code){
   document.getElementById('rwTitle').textContent=r.code+' — Stock Runway';
   var html='<div style="font-size:12px;color:#4b5563;margin-bottom:10px">'+esc(r.desc)
     +' &nbsp;|&nbsp; In stock: <strong>'+r.inStock.toLocaleString()+'</strong>'
+    +(r.bulkStock>0?' &nbsp;|&nbsp; Bulk (untissued): <strong>'+Math.round(r.bulkStock).toLocaleString()+'</strong>':'')
     +' &nbsp;|&nbsp; Available: <strong>'+r.available.toLocaleString()+'</strong>'
     +' &nbsp;|&nbsp; Daily use: <strong>'+r.dailyUsage.toFixed(1)+'</strong>'
     +' &nbsp;|&nbsp; Days stock: <strong>'+(r.daysOfStock>=999?'∞':r.daysOfStock.toFixed(0))+'</strong>'
@@ -3058,7 +3077,8 @@ function showCreateWO(){
   document.getElementById('createDue').value='';
   // the finishing tick is offered only when a ticked code is on the Clockwork Bulk list
   var cw=er.filter(function(r){ return r.clockwork; }).length, fw=document.getElementById('createFinWrap');
-  if(fw){ fw.style.display=cw?'flex':'none'; document.getElementById('createFinN').textContent=cw; if(!cw) document.getElementById('createFinishing').checked=false; }
+  // ticked by default: a Clockwork code's recommendation is the finishing of its bulk stock
+  if(fw){ fw.style.display=cw?'flex':'none'; document.getElementById('createFinN').textContent=cw; document.getElementById('createFinishing').checked=cw>0; }
   document.getElementById('createModal').classList.add('open');
 }
 function doCreateWOs(){ if(!IS_EDITOR) return;
