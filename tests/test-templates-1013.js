@@ -38,7 +38,7 @@ const path = require('path');
  }, CODES);
 
  CODES.forEach(c=>ck(c+' resolves to its own one-size record', r[c].code===c&&r[c].size===null&&r[c].one&&r[c].printable, r[c]));
- ck('368 styles in the master', r.count===368, r.count);
+ ck('369 styles in the master', r.count===369, r.count);
  const cb=r.CBAPP054964PG, wcl=r.WCL222203, wag=r.WAGHTM016007, hic=r.OHHICAPP062803DEN, pl=r.OHAPP063015HP1S;
  ck('Ciao Bella: PC2064ECO at A3, 0.5 m, All Costings agrees', cb.fab==='PC2064ECO:A3:0.5'&&cb.usage[0]==='PC2064ECO'&&cb.usage[1]===0.5&&cb.usage[2]==='All Costings', [cb.fab,cb.usage]);
  ck('Ciao Bella: waist apron thread at 30, grey 09963 and the Tibard label tape coded, own logo and placement', cb.kind==='APW'&&cb.thread===30&&cb.codes==='CMP-THR-EP80-09963-64+CMP-LBL-NYL-25-01'&&cb.brand==='Embroidery'&&cb.logo==='data:image/jpeg'&&cb.place==='data:image/jpeg'&&cb.stock===false&&cb.chart===3, cb);
@@ -308,6 +308,12 @@ const path = require('path');
  ck('SLAPP063015 (11 Dec 2026): the Slug & Lettuce navy short bib apron, one size, variant 0630SLUG, PC6015 0.65 m + the leather hide line, navy 07912 thread, the pink ampersand as its own branding, 8-row chart', r27==='SLAPP063015|one|0630SLUG|Slug & Lettuce (Stonegate Pub Co)|Embroidery|data:image/jpeg|place|own|SLAPP063015-MEAS|PC6015:C3:0.65+LEATHERHIDE:C1:0.0025|PC6015/0.65|CMP-THR-EP80-07912-15|4|place-text|8', r27);
  d=await printOf('SLAPP063015',50);
  ck('SLAPP063015 print: the branding band with the top left of the bib wording, the 78 cm length and two images', d.text.includes('CUSTOMER BRANDING')&&d.text.includes('top left-hand corner of the bib')&&d.text.includes('78 cm')&&d.text.includes('86 cm')&&d.imgs>=2, [d.imgs, d.text.slice(0,300)]);
+
+ const r28=await p.evaluate(()=>{ const c='OHAPB0004', h=styleForCode(c); if(!h) return null; const s=h.style;
+   return [s.code, h.size===null&&s.oneSize?'one':'', s.variant, s.sr, s.customer||'', s.brandType, s.logoImg?s.logoImg.slice(0,14):'', smIsStockStyle(c)?'stock':'own', s.chart, s.fabrics.map(f=>f[1]+':'+f[2]+':'+f[3]+':'+f[4]).join('+'), s.trims.filter(t=>/^CMP-STD-/.test(t[3])).map(t=>t[3]).sort().join('+'), s.trims[0][3], s.trims[0][2], s.markerMain, s.markerLen, (STYLE_MASTER.charts[s.chart]||[]).length].join('|'); });
+ ck('OHAPB0004 (15 Dec 2026): the Malverleys printed stripe bib apron out of the costing app, one size, CO2218940/66 at A4 0.89 m £13.05, the four YKK 9B-287 stud parts, honey gold thread at 30, marker SR0019002 2.62 m, 4-row chart', r28==='OHAPB0004|one|SR0019|SR0019|Malverleys|EMB|data:image/png|own|OHAPB0004-MEAS|CO2218940/66:A4:0.89:13.05|CMP-STD-9B-287+CMP-STD-CAP-9B-287+CMP-STD-PST-9B-287+CMP-STD-SOC-9B-287|CMP-THR-EP80-01472-940|30|SR0019002|2.62|4', r28);
+ d=await printOf('OHAPB0004',20);
+ ck('OHAPB0004 print: the branding band, the stripe-matching pocket step, the 93 cm length and the logo', d.text.includes('CUSTOMER BRANDING')&&d.text.includes('MATCH STRIPES')&&d.text.includes('93')&&d.imgs>=1, [d.imgs, d.text.slice(0,300)]);
 
  console.log(fails?('FAILED '+fails):'ALL PASSED');
  await b.close(); process.exit(fails||errs.length?1:0);
