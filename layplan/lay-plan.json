@@ -11658,21 +11658,21 @@
 "main": [
 {
 "d": 1,
-"lay": 1.0,
-"len": 1.1,
-"m": "OH6302",
-"n": "Wider markers Tiajo Fabric",
-"use": 1.1,
-"w": "157cm"
-},
-{
-"d": 1,
 "lay": 2.0,
 "len": 2.38,
 "m": "OH6066",
 "n": "",
 "use": 1.19,
 "w": "148cm"
+},
+{
+"d": 1,
+"lay": 1.0,
+"len": 1.21,
+"m": "OH6302",
+"n": "Wider markers Tiajo Fabric",
+"use": 1.21,
+"w": "157cm"
 },
 {
 "d": 0,
@@ -11696,21 +11696,21 @@
 "main": [
 {
 "d": 1,
-"lay": 1.0,
-"len": 1.1,
-"m": "OH6303",
-"n": "Wider markers Tiajo Fabric",
-"use": 1.1,
-"w": "157cm"
-},
-{
-"d": 1,
 "lay": 2.0,
 "len": 2.65,
 "m": "OH6068",
 "n": "",
 "use": 1.325,
 "w": "148cm"
+},
+{
+"d": 1,
+"lay": 1.0,
+"len": 1.37,
+"m": "OH6303",
+"n": "Wider markers Tiajo Fabric",
+"use": 1.37,
+"w": "157cm"
 },
 {
 "d": 0,
