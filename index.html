@@ -3135,6 +3135,7 @@ function fetchShared(cb){
     if(!r.ok) throw new Error('no data.json');
     return r.json();
   }).then(function(s){
+    renameCodes(s);
     if(s && s.rows){
       rows=s.rows||[]; WOs=s.WOs||[]; completedWOs=s.completedWOs||[];
       // Everything else publishData writes. Before this only the three above
@@ -3178,11 +3179,12 @@ function fetchShared(cb){
 // can be read. Nothing is sent but the token this PC already publishes with.
 function fetchPublished(cb){
   if(!/^https?:/.test(location.protocol)){ cb(null); return; }
-  var pages=function(){ fetch('data.json?t='+Date.now()).then(function(r){ return r.ok ? r.json() : null; }).then(cb).catch(function(){ cb(null); }); };
+  var done=function(x){ cb(renameCodes(x)); };
+  var pages=function(){ fetch('data.json?t='+Date.now()).then(function(r){ return r.ok ? r.json() : null; }).then(done).catch(function(){ cb(null); }); };
   var tok=pubToken(); if(!tok){ pages(); return; }
   fetch(PUB_API+'?t='+Date.now(), {headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github.raw+json'}, cache:'no-store'})
     .then(function(r){ if(!r.ok) throw new Error('GitHub said '+r.status); return r.json(); })
-    .then(cb).catch(pages);
+    .then(done).catch(pages);
 }
 // 3 Dec 2026: the Garment Technologist renames the Lectra pattern and makes the markers only after the
 // product number exists, so the costing app now lets her edit a converted product's cutting room details
@@ -4035,11 +4037,48 @@ function saveState(){
   if(typeof cutSyncSoon==='function') cutSyncSoon();
 }
 function stateSavedAt(){ try{ var raw=localStorage.getItem('tibard_production'); if(!raw) return ''; var m=/"savedAt":"([^"]*)"\s*\}\s*$/.exec(raw); return m?m[1]:''; }catch(e){ return ''; } }
+// Product codes renamed after their records and works orders existed. Applied to every
+// state read (browser copy, published file, the other PC's publish, an editor import), so
+// the style record, its size chart, standard cost and works order history follow the new
+// code and the next publish writes it. 17 Dec 2026: CT0001 (Clean Linen short-leg trousers,
+// Small) -> CT0001S, the size was missed off the code; its trim BULKCT3082SS03 -> CT3082SS03
+// (BULK codes retired 27 Nov 2026).
+var CODE_RENAMES={'CT0001':'CT0001S'};
+var TRIM_CODE_RENAMES={'BULKCT3082SS03':'CT3082SS03'};
+function renamedCode(c){ var u=String(c||'').toUpperCase(); return CODE_RENAMES[u] ? CODE_RENAMES[u] : c; }
+function renamedChartKey(k){
+  var u=String(k||'').toUpperCase(), out=k;
+  Object.keys(CODE_RENAMES).forEach(function(o){ if(u===o || u.indexOf(o+'-')===0) out=CODE_RENAMES[o]+String(k).slice(o.length); });
+  return out;
+}
+function renameStyleRecord(st){
+  if(!st) return st;
+  if(st.code) st.code=renamedCode(st.code);
+  if(st.chart) st.chart=renamedChartKey(st.chart);
+  (st.trims||[]).forEach(function(t){ var c=String(t[3]||'').toUpperCase(); if(TRIM_CODE_RENAMES[c]) t[3]=TRIM_CODE_RENAMES[c]; });
+  return st;
+}
+function renameKeys(obj, fn){
+  if(!obj) return obj;
+  Object.keys(obj).forEach(function(k){ var nk=fn(k); if(nk!==k){ if(obj[nk]===undefined) obj[nk]=obj[k]; delete obj[k]; } });
+  return obj;
+}
+function renameCodes(s){
+  if(!s || typeof s!=='object') return s;
+  renameKeys(s.styleEdits, renamedCode);
+  Object.keys(s.styleEdits||{}).forEach(function(k){ renameStyleRecord(s.styleEdits[k]); });
+  renameKeys(s.chartEdits, renamedChartKey); renameKeys(s.chartColEdits, renamedChartKey);
+  if(s.stdCosts) renameKeys(s.stdCosts.costs, renamedCode);
+  [s.WOs, s.completedWOs, s.smMade, s.smPending, s.smDropped].forEach(function(list){
+    (list||[]).forEach(function(w){ if(w && w.code) w.code=renamedCode(w.code); });
+  });
+  return s;
+}
 function loadState(){
   try{
     var raw=localStorage.getItem('tibard_production');
     if(!raw) return false;
-    return applyState(JSON.parse(raw));
+    return applyState(renameCodes(JSON.parse(raw)));
   }catch(e){console.log('Load failed:',e);return false;}
 }
 var stateLoadedAt='';
@@ -4090,7 +4129,7 @@ function loadEditor(){
   var hadLocal=false; try{ hadLocal=!!localStorage.getItem('tibard_production'); }catch(e){}
   var haveRows=loadState(), localAt=stateLoadedAt;
   idbGet(function(json){
-    var s=null; try{ s=json?JSON.parse(json):null; }catch(e){ s=null; }
+    var s=null; try{ s=json?renameCodes(JSON.parse(json)):null; }catch(e){ s=null; }
     // IndexedDB only wins over a localStorage copy when it was saved later:
     // a page closed a moment after a save can leave IndexedDB one save
     // behind (its write is asynchronous), and that older copy must not undo
@@ -6776,18 +6815,19 @@ function smDoImport(txt){
     (STYLE_MASTER.styles||[]).forEach(function(st){ known[String(st.code||'').toUpperCase()]=true; });
     data.styles.forEach(function(s){
       if(!s || !s.code){ skipped.push('an entry with no product code'); return; }
-      var code=String(s.code).toUpperCase();
-      var st=JSON.parse(JSON.stringify(s)); st.code=code;
+      var code=String(renamedCode(s.code)).toUpperCase();
+      var st=renameStyleRecord(JSON.parse(JSON.stringify(s))); st.code=code;
       st.editedAt=s.editedAt||d2s(now());
       if(!known[code]) st.importedAt=(styleEdits[code]&&styleEdits[code].importedAt)||d2s(now());
       else delete st.importedAt;
       threadApplyStd(st); trimFixSets(st);
       styleEdits[code]=st;
-      var rows=(data.charts||{})[st.chart];
+      var rows=(data.charts||{})[st.chart]||(data.charts||{})[renamedChartKey(st.chart)];
       done.push({code:code, sr:st.sr||'', trims:(st.trims||[]).length, fabrics:(st.fabrics||[]).length,
                  meas:(st.chart&&rows&&(rows.length>0)&&!known[code])?rows.length:0, logo:!!st.logoImg,
                  noCode:(st.trims||[]).filter(function(x){return !x[3];}).length, edited:!!known[code]});
     });
+    renameKeys(data.charts, renamedChartKey); renameKeys(data.chartCols, renamedChartKey);
     Object.keys(data.charts||{}).forEach(function(k){ if(Array.isArray(data.charts[k])) chartEdits[k]=data.charts[k]; });
     Object.keys(data.chartCols||{}).forEach(function(k){ if(Array.isArray(data.chartCols[k])) chartColEdits[k]=data.chartCols[k]; });
     /* a costing product's measurement table (CODE-MEAS) always has the two costing headings */

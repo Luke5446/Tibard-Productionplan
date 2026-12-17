@@ -649,6 +649,21 @@ still written off, a blank box is no waste. The contents popup itself no
 longer scrolls sideways: its columns wrap and the popup grows downward.
 Test: `tests/test-waste.js`.
 
+## Renamed product codes
+
+A code renamed after its record and works orders existed is listed in
+`CODE_RENAMES` in `index.html` (and a retired trim code in `TRIM_CODE_RENAMES`).
+The rename runs on every state read - the browser copy, the published file,
+the other PC's publish and a Works Order Editor import - so the style record,
+its size chart, standard cost and works order history follow the new code and
+the next Publish writes it. No one needs to clear their browser.
+
+- 17 Dec 2026: `CT0001` (Clean Linen short-leg chef trousers, Small) became
+  `CT0001S` - the size was missed off the code. Its trim `BULKCT3082SS03`
+  became `CT3082SS03` (the BULK codes were retired on 27 Nov 2026). Test:
+  `tests/test-code-rename.js`. The costing app, WOP Editor snapshot and the
+  cutting-log warehouse file were changed the same day.
+
 ## Where the editor's data is kept
 
 In the browser, in two places at once: `localStorage` and IndexedDB, under the
