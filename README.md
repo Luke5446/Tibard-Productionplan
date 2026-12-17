@@ -761,3 +761,17 @@ all 6, hold any not used on the order on the shelf), and `OHCJSMOXFORD4015`
 (navy, size 40) on the white size's markers with the X133 navy eco cloth
 PC2015ECO. Both works orders (S-OH118344, S-OH118245) go to the To cut list
 on the next editor load.
+
+## Suffolk short sleeve 38 and 40 marker lengths (17 Dec 2026)
+
+Graham (cutting room) corrected the Suffolk short sleeve wider Tiajo markers:
+`OHCJSSUFFOLK3801` on OH6302 is **1.21 m**, not 1.1 m, and `OHCJSSUFFOLK4001`
+on OH6303 is **1.37 m**, not 1.1 m. The lay plan workbook, `LAY_PLAN` and
+`FABRIC_MARKERS` were rebuilt with `tools/build-lay-plan.py`. With the true
+lengths the double 148 cm markers give the better usage, so by the lay plan's
+own rule the default main marker for those two sizes is now OH6066 (2.38 m,
+2 per lay, 1.19 m) and OH6068 (2.65 m, 2 per lay, 1.325 m), as it already was
+for sizes 42 to 48; OH6302 and OH6303 stay on the lay plan as other markers at
+the corrected lengths. The same correction is needed on the cutting room's
+"OH Jackets - Lay Plan - Varients" Google Sheet, or the next export brings
+back 1.1 m.
