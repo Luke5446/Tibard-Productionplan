@@ -472,7 +472,8 @@ tr.fab-done td{color:#6b7280}
           <p style="font-size:11px;color:#4b5563;margin-bottom:5px">Type or paste one SKU per line as <code>code&nbsp;quantity</code> — separated by a space, comma, or tab. E.g. <code>OHHICAPP062803DEN 50</code></p>
           <textarea id="woTA" placeholder="Paste or type: code [tab] quantity, one per line..." oninput="woFinCheck()"></textarea>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 8px;font-size:12px">
-            <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="woEmbOnly" onchange="document.getElementById('woPickWrap').style.display=this.checked?'':'none'"> <strong>Embroidery only</strong> &mdash; picked from stock, not cut or made</label>
+            <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="woEmbOnly" onchange="if(this.checked) document.getElementById('woAltOnly').checked=false; woPickWrapSync()"> <strong>Embroidery only</strong> &mdash; picked from stock, not cut or made</label>
+            <label style="display:flex;gap:6px;align-items:center;cursor:pointer" title="An alteration to a stock garment (CT0001S is CT3082SS03 cut down to a short leg): the warehouse picks the base garment and hands it to production, production alters it and hands it back, the warehouse books it in. Nothing is cut."><input type="checkbox" id="woAltOnly" onchange="if(this.checked) document.getElementById('woEmbOnly').checked=false; woPickWrapSync()"> <strong>Alterations (Alts)</strong> &mdash; picked from stock, altered by production, not cut</label>
             <span id="woPickWrap" style="display:none">Pick from <input type="text" id="woPickCode" placeholder="base code, e.g. HT016003 (worked out if blank)" style="width:260px;padding:4px 8px;border:1px solid #c8d0df;border-radius:5px;font-size:12px;font-family:monospace"></span>
             <label id="woFinWrap" style="display:none;gap:6px;align-items:center;cursor:pointer" title="The garment came in made on a Clockwork container and is only finished here. Valued at the code's standard cost (the bought-in cost since the BULK codes were retired, 27 Nov 2026) plus the finishing charge."><input type="checkbox" id="woFinishing"> <strong>Finishing only</strong> &mdash; Clockwork bulk garment finished here (bulk cost + &pound;1)</label>
           </div>
@@ -608,11 +609,11 @@ tr.fab-done td{color:#6b7280}
   <div class="kpi-sec" style="padding:12px 14px 8px;margin-top:0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">&#128230; Warehouse</h3><span class="sm-sub" style="font-size:11px" id="whInfo"></span><button class="btn" style="font-size:11px;padding:3px 9px" onclick="whRefresh()">&#8635; Refresh</button><span style="flex:1"></span><span id="whCan"></span> <button class="btn" style="font-size:11px;padding:3px 9px" onclick="cutSetup()" title="The warehouse PC holds a GitHub token for the shared log (the same repo as the cutting log)" id="whSetupBtn">&#9881; Set up this PC</button></div><div class="sub">Embroidery-only works orders to pick from stock and send to the embroidery room, and items completed by production ready to book into Sage. Marks are kept in the shared log, so every PC sees them. Copy the pending list into your stock sheet, then mark the lines booked so they are not entered twice.</div></div>
   <div class="wh-section">
     <div class="wh-hdr" style="background:#4c1d95" onclick="whToggleSection('whPickBodyWrap',this)">
-      <h2><span class="wh-chev">&#9660;</span> &#129697; To pick for embroidery <span id="whPickCount" style="font-size:11px;opacity:.8"></span></h2>
-      <div style="font-size:11px;opacity:.85" onclick="event.stopPropagation()">Printed embroidery-only works orders: pick the base stock, print the sheet for the embroidery room, mark it picked</div>
+      <h2><span class="wh-chev">&#9660;</span> &#129697; To pick for embroidery / alterations <span id="whPickCount" style="font-size:11px;opacity:.8"></span></h2>
+      <div style="font-size:11px;opacity:.85" onclick="event.stopPropagation()">Embroidery-only and alteration works orders: pick the base stock, print the sheet, mark it picked. Embroidery goes to the embroidery room; an alteration (ALT) is handed to production</div>
     </div>
     <div class="wh-body" id="whPickBodyWrap"><div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
-      <table class="wh-tbl"><thead><tr><th>Printed</th><th>Due</th><th>WO Ref</th><th>Pick from stock</th><th>Embroidered code</th><th>Customer</th><th style="text-align:right">Qty</th><th class="ns" style="text-align:center">Action</th></tr></thead><tbody id="whPickBody"></tbody></table>
+      <table class="wh-tbl"><thead><tr><th>Printed</th><th>Due</th><th>WO Ref</th><th>Pick from stock</th><th>Works order code</th><th>Customer</th><th style="text-align:right">Qty</th><th class="ns" style="text-align:center">Action</th></tr></thead><tbody id="whPickBody"></tbody></table>
     </div></div>
   </div>
   <div class="wh-section">
@@ -627,14 +628,14 @@ tr.fab-done td{color:#6b7280}
   </div>
   <div class="wh-section">
     <div class="wh-hdr" style="background:#0f766e" onclick="whToggleSection('whEmbBodyWrap',this)">
-      <h2><span class="wh-chev">&#9660;</span> &#129697; EMB to book in <span id="whEmbCount" style="font-size:11px;opacity:.8"></span></h2>
+      <h2><span class="wh-chev">&#9660;</span> &#129697; EMB / alterations to book in <span id="whEmbCount" style="font-size:11px;opacity:.8"></span></h2>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center" onclick="event.stopPropagation()">
-        <span style="font-size:11px;opacity:.85">Done in the embroidery room: Book in makes the two files for the Sage data exchange folder - the home stock written off, the branded stock booked in - and marks it booked</span>
+        <span style="font-size:11px;opacity:.85">Done in the embroidery room, or an alteration (ALT) completed by production: Book in makes the two files for the Sage data exchange folder - the home stock written off, the branded stock booked in - and marks it booked</span>
         <button class="btn" style="font-size:12px;background:#fff" onclick="embBookSelected()" title="One write-off file and one add-stock file covering every ticked line, then every line is marked booked">&#10003; Book in ticked + files</button>
       </div>
     </div>
     <div class="wh-body" id="whEmbBodyWrap"><div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
-      <table class="wh-tbl"><thead><tr><th class="ns" style="width:28px;text-align:center"><input type="checkbox" class="wh-cb" id="whEmbSelectAll" onclick="embToggleAll(this.checked)" title="Tick every line that can be booked"></th><th>Done</th><th>WO Ref</th><th>Write off (home stock)</th><th>Book in (branded)</th><th>Customer</th><th style="text-align:right">Qty</th><th class="ns" style="text-align:center">Action</th></tr></thead><tbody id="whEmbBody"></tbody></table>
+      <table class="wh-tbl"><thead><tr><th class="ns" style="width:28px;text-align:center"><input type="checkbox" class="wh-cb" id="whEmbSelectAll" onclick="embToggleAll(this.checked)" title="Tick every line that can be booked"></th><th>Done</th><th>WO Ref</th><th>Write off (home stock)</th><th>Book in (made code)</th><th>Customer</th><th style="text-align:right">Qty</th><th class="ns" style="text-align:center">Action</th></tr></thead><tbody id="whEmbBody"></tbody></table>
     </div></div>
   </div>
 <div class="wh-section">
@@ -776,7 +777,8 @@ tr.fab-done td{color:#6b7280}
       </div>
       <div class="proj-note"><strong id="createSum"></strong></div>
       <label id="createFinWrap" style="display:none;gap:6px;align-items:center;cursor:pointer;font-size:12px;margin-bottom:10px" title="Only the ticked Clockwork codes are marked: they came in made on a container and are only finished here, so they are valued at the code's standard cost plus the finishing charge."><input type="checkbox" id="createFinishing"> <strong>Finishing only</strong> &mdash; the ticked Clockwork codes (<span id="createFinN"></span>) are bulk garments finished here, valued at bulk cost + &pound;1</label>
-      <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:12px;margin-bottom:10px"><input type="checkbox" id="createEmbOnly"> <strong>Embroidery only</strong> &mdash; the base garment is picked from stock and embroidered, not cut or made (the base code is worked out from each code)</label>
+      <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:12px;margin-bottom:10px"><input type="checkbox" id="createEmbOnly" onchange="if(this.checked) document.getElementById('createAlt').checked=false"> <strong>Embroidery only</strong> &mdash; the base garment is picked from stock and embroidered, not cut or made (the base code is worked out from each code)</label>
+      <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:12px;margin-bottom:10px"><input type="checkbox" id="createAlt" onchange="if(this.checked) document.getElementById('createEmbOnly').checked=false"> <strong>Alterations (Alts)</strong> &mdash; the base garment is picked from stock and altered by production, not cut (the base code is the garment on each code's trims list)</label>
       <div style="display:flex;gap:6px;justify-content:flex-end">
         <button class="btn" onclick="closeCreate()">Cancel</button>
         <button class="btn btn-p" onclick="doCreateWOs()">&#128296; Create works orders</button>
@@ -892,11 +894,32 @@ function smMarkDtf(nwo){ var pick=dtfPickFor(nwo.items[0]&&nwo.items[0].code); i
 // typed), nothing is cut, EMB applies the logo and books it in. No print
 // template or marker is needed to raise it.
 function smMarkEmb(nwo, o){ if(!o || !o.embOnly || nwo.dtf) return nwo; nwo.embOnly=true; nwo.pickCode=(o.pickCode||'').trim().toUpperCase()||embBaseFor(nwo.items[0]&&nwo.items[0].code); return nwo; }
-function smSetEmb(key, on){ var o=smFind(key); if(!o) return; o.embOnly=!!on; if(o.embOnly && !o.pickCode) o.pickCode=embBaseFor(o.code); saveState(); smRender(); }
+function smSetEmb(key, on){ var o=smFind(key); if(!o) return; o.embOnly=!!on; if(o.embOnly){ o.alt=false; if(!o.pickCode) o.pickCode=embBaseFor(o.code); } saveState(); smRender(); }
 function smSetPick(key, v){ var o=smFind(key); if(!o) return; o.pickCode=(v||'').trim().toUpperCase(); saveState(); }
 function smEmbCodes(codes, keys){ return codes.filter(function(c, i){ var o=smFind(keys[i]); return !(o && o.embOnly); }); }
+// An alterations works order (Luke, 18 Dec 2026): the code is a stock garment
+// altered - CT0001S is CT3082SS03 cut down to a short leg - so the warehouse
+// picks the base garment and hands it to production, production alters it
+// and hands it back, and the warehouse books it in like an embroidery one:
+// the base written off, the altered code added. Nothing is cut, so it is
+// never the cutting room's and needs no marker. Unlike embroidery it is
+// production's job: the full works order prints (the alteration is in the
+// manufacturing instructions) and the PM completes it from the card. The base
+// code is the garment on the style's trims list, else the longest stock code
+// inside the code, else blank for the PM to set.
+var ALT_WRITEOFF_REF1='Alteration';
+function altBaseFor(code){
+  var hit=null; try{ hit=styleForCode(code); }catch(e){ hit=null; }
+  var st=hit&&hit.style, best='', c=(code||'').toUpperCase();
+  ((st&&st.trims)||[]).forEach(function(t){ var tc=String((t&&t[3])||'').trim().toUpperCase(); if(!best && tc && tc!==c && embBaseKnown(tc)) best=tc; });
+  return best||embBaseFor(code);
+}
+function smMarkAlt(nwo, o){ if(!o || !o.alt || nwo.embOnly) return nwo; nwo.alt=true; nwo.pickCode=(o.pickCode||'').trim().toUpperCase()||altBaseFor(nwo.items[0]&&nwo.items[0].code); return nwo; }
+function smSetAlt(key, on){ var o=smFind(key); if(!o) return; o.alt=!!on; if(o.alt){ o.embOnly=false; if(!o.pickCode) o.pickCode=altBaseFor(o.code); } saveState(); smRender(); }
+function smNoCutCodes(codes, keys){ return codes.filter(function(c, i){ var o=smFind(keys[i]); return !(o && (o.embOnly || o.alt)); }); }
+function woPickWrapSync(){ var e=document.getElementById('woEmbOnly'), a=document.getElementById('woAltOnly'), w=document.getElementById('woPickWrap'); if(w) w.style.display=((e&&e.checked)||(a&&a.checked))?'':'none'; }
 function embSetPick(i){ if(!IS_EDITOR) return; var wo=WOs[i]; if(!wo) return;
-  var v=prompt('The stock code to pick for '+wo.ref+' ('+(wo.items[0]?wo.items[0].code:'')+'): the plain product the embroidered one is made from.', wo.pickCode||'');
+  var v=prompt('The stock code to pick for '+wo.ref+' ('+(wo.items[0]?wo.items[0].code:'')+'): the plain product the '+(wo.alt?'altered':'embroidered')+' one is made from.', wo.pickCode||'');
   if(v===null) return; wo.pickCode=v.trim().toUpperCase(); saveState(); refreshWOModal(); renderWOCards(); var wv=document.getElementById('whView'); if(wv && !wv.classList.contains('hidden')) whRender(); }
 
 // ── UI ─────────────────────────────────────────────────────────────────────
@@ -1424,13 +1447,16 @@ function saveWO(){ if(!IS_EDITOR) return;
   var embOnly=!!(document.getElementById('woEmbOnly')||{}).checked;
   var pickTyped=((document.getElementById('woPickCode')||{}).value||'').trim().toUpperCase();
   var nwo={ref:ref, start:start, due:due, items:items};
+  var altOnly=!!(document.getElementById('woAltOnly')||{}).checked;
   if(embOnly){ nwo.embOnly=true; nwo.pickCode=pickTyped||embBaseFor(items[0].code); }
   if(dtfPickFor(items[0].code)){ nwo.embOnly=true; nwo.dtf=true; nwo.pickCode=pickTyped||dtfPickFor(items[0].code); }
+  if(altOnly && !nwo.embOnly){ nwo.alt=true; nwo.pickCode=pickTyped||altBaseFor(items[0].code); }   // picked, altered by production, not cut
   if(!!(document.getElementById('woFinishing')||{}).checked) nwo.finishing=true;
   if(!nwo.embOnly && !smConfirmNoTemplate(items.map(function(it){ return it.code; }))) return;
-  if(!nwo.embOnly && !nwo.finishing && cutRaiseBlock(items.map(function(it){ return it.code; }))) return;   // nothing to cut it from
+  if(!nwo.embOnly && !nwo.alt && !nwo.finishing && cutRaiseBlock(items.map(function(it){ return it.code; }))) return;   // nothing to cut it from
   WOs.push(stampWO(nwo));
   var ec=document.getElementById('woEmbOnly'); if(ec){ ec.checked=false; document.getElementById('woPickWrap').style.display='none'; document.getElementById('woPickCode').value=''; }
+  var ac=document.getElementById('woAltOnly'); if(ac) ac.checked=false;
   var fc=document.getElementById('woFinishing'); if(fc){ fc.checked=false; document.getElementById('woFinWrap').style.display='none'; }
   document.getElementById('woRef').value='';
   document.getElementById('woStart').value='';
@@ -1547,8 +1573,9 @@ function recordCompleted(wo, it, day, waste){
     // the works order this one was split off, so an undo puts it back as a
     // split and the cutting room is not asked for cloth cut with the parent
     splitFrom: wo.splitFrom || undefined,
-    fabric: (wo.embOnly || wo.finishing) ? undefined : fabricRecordFor(it, wo),   // a finishing job's garment came in made: no cloth cut here
-    embOnly: wo.embOnly ? true : undefined, pickCode: wo.embOnly ? wo.pickCode : undefined,
+    fabric: (wo.embOnly || wo.alt || wo.finishing) ? undefined : fabricRecordFor(it, wo),   // a finishing job's garment came in made: no cloth cut here
+    embOnly: wo.embOnly ? true : undefined, pickCode: (wo.embOnly || wo.alt) ? wo.pickCode : undefined,
+    alt: wo.alt ? true : undefined,   // an alteration: the base garment picked from stock, booked in by the warehouse with the two Sage files
     dtf: wo.dtf ? true : undefined,   // a DTF transfer: picked and booked in like embroidery
     finishing: wo.finishing ? true : undefined,   // valued at the code's standard cost + the finishing charge
     // a line put back by Undo and completed again keeps its write-off state:
@@ -1782,7 +1809,9 @@ function renderWOCards(){
         ?' <span style="font-size:9px;font-weight:700;color:#065f46;background:#d1fae5;border-radius:8px;padding:1px 6px;vertical-align:middle">&#128424; Printed</span>'
         :' <span style="font-size:9px;font-weight:700;color:#fff;background:#b91c1c;border-radius:8px;padding:1px 6px;vertical-align:middle">NOT PRINTED</span>')
       +(wo.embOnly?' <span class="woc-emb" style="font-size:9px;font-weight:700;color:#fff;background:#6d28d9;border-radius:8px;padding:1px 6px;vertical-align:middle" title="'+(wo.dtf?'DTF transfer':'Embroidery only')+': picked from stock'+(wo.pickCode?' ('+esc(wo.pickCode)+')':'')+', not cut or made">'+(wo.dtf?'DTF':'&#129697; EMB only')+'</span>':'')
+      +(wo.alt?' <span class="woc-alt" style="font-size:9px;font-weight:700;color:#fff;background:#b45309;border-radius:8px;padding:1px 6px;vertical-align:middle" title="Alteration: '+(wo.pickCode?esc(wo.pickCode)+' is ':'the base garment is ')+'picked from stock by the warehouse, altered by production, booked in by the warehouse. Nothing is cut.">&#9986; ALT</span>':'')
       +(wo.finishing?' <span class="woc-fin" style="font-size:9px;font-weight:700;color:#fff;background:#0369a1;border-radius:8px;padding:1px 6px;vertical-align:middle" title="Finishing only: a Clockwork container garment finished here, valued at standard cost + \u00a3'+FINISH_ADD+'">&#9874; Finishing</span>':'')
+      +(wo.alt?'<div style="font-size:10px;color:#b45309;margin-top:2px;font-weight:600">Alteration: warehouse picks '+(wo.pickCode?esc(wo.pickCode):'<span class="sm-tag warn">base code not set</span>')+', production alters, warehouse books in</div>':'')
       +'</div>'
       +'<div class="woc-date" id="woc-date-'+i+'">'+(wo.start?'Start: '+fmtD(wo.start)+' | ':'')+'Due: '+fmtD(wo.due)+'</div>'
       +demandCardH(wo)
@@ -1831,6 +1860,7 @@ function openWOModal(i){
       +(IS_EDITOR?' <button class="btn" style="font-size:10px;padding:2px 8px" title="Clear this WO from the unprinted list without printing (e.g. no template set up yet)" onclick="markWOPrinted('+i+')">&#10003; Mark as printed</button>':''));
   var splitH=IS_EDITOR?' &nbsp;<button class="btn" style="font-size:10px;padding:3px 9px" title="Split this works order into two" onclick="splitWO('+i+')">&#9986; Split WO</button>':'';
   if(wo.embOnly) splitH='<br><span style="color:#6d28d9;font-weight:700">'+(wo.dtf?'DTF transfer':'&#129697; Embroidery only')+'</span> &mdash; pick '+(wo.pickCode?'<strong>'+esc(wo.pickCode)+'</strong>'+(embBaseKnown(wo.pickCode)?'':' <span class="sm-tag warn" title="This code is not a product in the buffer, so the warehouse cannot book the home stock off it">not a stock code</span>'):'<span class="sm-tag warn">base code not found</span>')+' from stock for the '+(wo.dtf?'DTF (logo '+DTF_LOGO_ID+', '+esc(DTF_PLACE)+')':'embroidery room')+(IS_EDITOR?' <a href="#" onclick="embSetPick('+i+');return false">&#9998; base code</a>':'')+'; not cut, not on the cutting log; the print is the first page only'+splitH;
+  if(wo.alt) splitH+='<br><span style="color:#b45309;font-weight:700">&#9986; Alteration</span> &mdash; the warehouse picks '+(wo.pickCode?'<strong>'+esc(wo.pickCode)+'</strong>'+(embBaseKnown(wo.pickCode)?'':' <span class="sm-tag warn" title="This code is not a product in the buffer, so the warehouse cannot book the home stock off it">not a stock code</span>'):'<span class="sm-tag warn">base code not found</span>')+' from stock and hands it to production'+(IS_EDITOR?' <a href="#" onclick="embSetPick('+i+');return false">&#9998; base code</a>':'')+'; altered here, completed from this panel, then booked in by the warehouse (base written off, altered code added); not cut, not on the cutting log';
   if(wo.finishing) splitH+='<br><span style="color:#0369a1;font-weight:700">&#9874; Finishing only</span> &mdash; Clockwork container garment finished here, valued at the code\'s standard cost + &pound;'+FINISH_ADD;
   document.getElementById('woModalMeta').innerHTML=
     dateH+' &nbsp;|&nbsp; '
@@ -2147,7 +2177,7 @@ function printWOP(ref, code, qty, due, sm, opts){
   // An embroidery-only works order: the customer's code may have no record
   // of its own, so the base garment's record stands in, and failing that a
   // bare sheet - there is nothing to make, only the details and the logo.
-  if(!hit && opts.embOnly){
+  if(!hit && (opts.embOnly || opts.alt)){
     hit=opts.pickCode ? styleForCode(opts.pickCode) : null;
     if(!hit){ var br=rows.find(function(r){ return r.code===(opts.pickCode||code); });
       hit={style:{code:code, name:br?br.desc:code, desc:(opts.dtf?'DTF transfer: the stock garment is picked from stock and the DTF logo applied. Nothing to cut or make.':'Embroidery only: the base garment is picked from stock and embroidered. Nothing to cut or make.'), lectra:'', variant:'', chart:'', fabrics:[], trims:[], mfg:[], fin:[], cutBatch:1, cutMins:0, tol:''}, size:null}; }
@@ -2214,6 +2244,7 @@ function printWOP(ref, code, qty, due, sm, opts){
   h+='<div class="page">'
     +'<div class="hdr"><h1>WORKS ORDER &nbsp;&middot;&nbsp; '+e(ref)+'</h1><img src="'+TIBARD_LOGO+'" alt="Tibard" style="height:40px"></div>'
     +'<table class="kv" style="margin-top:14px">'
+    +(opts.alt?'<tr><th style="background:#b45309;color:#fff">ALTERATION</th><td colspan="3" style="background:#FFF7ED;font-weight:700">Warehouse: pick '+qty.toLocaleString()+' x '+e(opts.pickCode||'the base garment')+' from stock and hand to production. Production: alter as instructed below and hand back to the warehouse to book in. Nothing to cut.</td></tr>':'')
     +(opts.embOnly?'<tr><th style="background:#6d28d9;color:#fff">'+(opts.dtf?'DTF TRANSFER':'EMBROIDERY ONLY')+'</th><td colspan="3" style="background:#EDE9FE;font-weight:700">Pick '+qty.toLocaleString()+' x '+e(opts.pickCode||'the base garment')+' from stock for the '+(opts.dtf?'DTF transfer (logo '+e(DTF_LOGO_ID)+')':'embroidery room')+'. Nothing to cut or make.</td></tr>':'')
     +'<tr><th>Date issued</th><td>'+e(today)+'</td><th style="width:26%">Date required</th><td>'+e(dueTxt)+'</td></tr>'
     +'<tr><th>Product code</th><td>'+e(code)+'</td><th>Quantity</th><td>'+qty.toLocaleString()+'</td></tr>'
@@ -2392,7 +2423,7 @@ function cutPushDone(ok, err){ if(!ok && err && err!=='no token') alert('The wor
 
 function printWOPTracked(i, code, qty, quiet){
   var wo=WOs[i]; if(!wo) return false;
-  var ok=printWOP(wo.ref, code, qty, wo.due||'', wo.sm||null, wo.embOnly?{embOnly:true, pickCode:wo.pickCode, dtf:!!wo.dtf}:null);
+  var ok=printWOP(wo.ref, code, qty, wo.due||'', wo.sm||null, wo.embOnly?{embOnly:true, pickCode:wo.pickCode, dtf:!!wo.dtf}:(wo.alt?{alt:true, pickCode:wo.pickCode}:null));
   if(ok!==false){
     wo.printed=true; wo.printedAt=wo.printedAt||d2s(now());
     saveState(); renderWOCards(); if(!quiet) openWOModal(i);   // refresh badge + tile visibility
@@ -3088,8 +3119,9 @@ function doCreateWOs(){ if(!IS_EDITOR) return;
   var er=rows.filter(function(r){return r.included&&r.actWop>0;});
   if(!er.length){ alert('No items to create.'); return; }
   var createEmb=!!(document.getElementById('createEmbOnly')||{}).checked;
+  var createAlt=!createEmb && !!(document.getElementById('createAlt')||{}).checked;
   var createFin=!!(document.getElementById('createFinishing')||{}).checked;
-  if(!createEmb && cutRaiseBlock(er.filter(function(r){ return !(createFin && r.clockwork); }).map(function(r){ return r.code; }))) return;   // nothing to cut it from
+  if(!createEmb && !createAlt && cutRaiseBlock(er.filter(function(r){ return !(createFin && r.clockwork); }).map(function(r){ return r.code; }))) return;   // nothing to cut it from
   // Create one works order per SKU, auto-referenced. Reserve each ref as we go so the
   // batch can't collide with itself, and so numbers already in history are skipped.
   var reserved={};
@@ -3098,10 +3130,12 @@ function doCreateWOs(){ if(!IS_EDITOR) return;
     reserved[ref.toUpperCase()]=true;
     var nwo={ref:ref, start:start, due:due, items:[{code:r.code, qty:r.actWop}]};
     if(createEmb){ nwo.embOnly=true; nwo.pickCode=embBaseFor(r.code); }
+    else if(createAlt){ nwo.alt=true; nwo.pickCode=altBaseFor(r.code); }
     if(createFin && r.clockwork) nwo.finishing=true;   // only the Clockwork codes: the rest are made here
     WOs.push(stampWO(nwo));
   });
   var cec=document.getElementById('createEmbOnly'); if(cec) cec.checked=false;
+  var cac=document.getElementById('createAlt'); if(cac) cac.checked=false;
   var cfc=document.getElementById('createFinishing'); if(cfc) cfc.checked=false;
   // Untick every row now the works orders are made — prevents accidentally creating them again
   rows.forEach(function(r){ r.included=false; });
@@ -3527,7 +3561,7 @@ function whEmbBookedRows(){
     var em=whEntry(embKey(e.ref, e.code))||{}, r=rows.find(function(x){ return x.code===e.code; });
     return {ref:e.ref, code:e.code, desc:r?r.desc:'', qty:e.qty||0, completed:(em.doneAt||e.bookedAt||'').slice(0,10), __emb:e}; });
 }
-function whBookedAll(){ return completedWOs.filter(function(c){ return !c.embOnly && bookedMap[whKey(c)]; }).concat(whEmbBookedRows()); }
+function whBookedAll(){ return completedWOs.filter(function(c){ return !c.embOnly && !c.alt && bookedMap[whKey(c)]; }).concat(whEmbBookedRows()); }
 function saveBooked(){ /* the log is the store now; see whMarkOne, whMarkSelected, whUnbook */ }
 function whMigrateLocal(){
   if(whMigrated || !cutCanWrite() || !whLog.loadedAt) return; whMigrated=true;
@@ -3566,16 +3600,16 @@ function whRender(){
   whRenderPick(can);
   whRenderEmb(can);
   embBadge();
-  var tc=document.getElementById('whTabCount'); if(tc){ var n=whPickList().length+embToBook().length+completedWOs.filter(function(c){ return !c.embOnly && !bookedMap[whKey(c)]; }).length; tc.textContent=n; tc.style.display=n?'':'none'; }
+  var tc=document.getElementById('whTabCount'); if(tc){ var n=whPickList().length+embToBook().length+completedWOs.filter(function(c){ return !c.embOnly && !c.alt && !bookedMap[whKey(c)]; }).length; tc.textContent=n; tc.style.display=n?'':'none'; }
 }
 function whRenderEmb(can){
   var eb=document.getElementById('whEmbBody'); if(!eb) return;
   var list=embToBook();
   var ec=document.getElementById('whEmbCount'); if(ec) ec.textContent=list.length?'('+list.length+')':'';
   var sa=document.getElementById('whEmbSelectAll'); if(sa){ sa.checked=false; sa.disabled=!can||!list.length; }
-  if(!list.length) eb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:1.4rem;color:#6b7280">Nothing back from embroidery to book in</td></tr>';
+  if(!list.length) eb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:1.4rem;color:#6b7280">Nothing back from embroidery or alterations to book in</td></tr>';
   else eb.innerHTML=list.map(function(l){ var known=embBaseKnown(l.pickCode);
-    return '<tr><td style="text-align:center">'+(can&&known?'<input type="checkbox" class="wh-cb wh-emb" data-k="'+esc(l.k)+'">':'')+'</td><td style="font-weight:600">'+esc(fmtD(l.doneAt.slice(0,10)))+(l.fromCard?'<div class="sm-sub" style="font-size:10px;color:#b45309" title="The production manager completed this from the works order card, so it was never marked done on the Embroidery tab and the stock has not moved in Sage">completed from the card</div>':'')+'</td><td style="font-family:monospace;font-size:11px">'+esc(l.ref)+'</td>'
+    return '<tr><td style="text-align:center">'+(can&&known?'<input type="checkbox" class="wh-cb wh-emb" data-k="'+esc(l.k)+'">':'')+'</td><td style="font-weight:600">'+esc(fmtD(l.doneAt.slice(0,10)))+(l.alt?' <span class="sm-tag" style="background:#b45309;color:#fff" title="Alteration completed by production: write off the base garment, book in the altered code">ALT</span>':'')+(l.fromCard?'<div class="sm-sub" style="font-size:10px;color:#b45309" title="The production manager completed this from the works order card, so it was never marked done on the Embroidery tab and the stock has not moved in Sage">completed from the card</div>':'')+'</td><td style="font-family:monospace;font-size:11px">'+esc(l.ref)+'</td>'
       +'<td style="font-family:monospace;font-size:12px;font-weight:700;color:'+(known?'#b91c1c':'#b45309')+'">'+esc(l.pickCode||'?')+(known?'':' <span class="sm-tag warn" title="Not a product in the buffer: the PM sets the base code on the works order">not a stock code</span>')+'</td>'
       +'<td style="font-family:monospace;font-size:12px;font-weight:700;color:#065f46">'+esc(l.code)+'</td><td>'+esc(l.customer)+'</td><td style="text-align:right;font-weight:700">'+Math.round(l.qty).toLocaleString()+'</td>'
       +'<td style="text-align:center;white-space:nowrap">'+(can?'<button class="btn" style="font-size:10px;padding:2px 8px;color:#15803d;border-color:#a7d4bb" onclick="embBookIn(\''+esc(l.k)+'\')"'+(known?'':' disabled title="Set the base code first"')+'>&#10003; Book in + files</button>':'')+'</td></tr>'; }).join('');
@@ -3591,7 +3625,7 @@ function whPrintMark(ref){ var m=null; whLog.entries.forEach(function(e){ if(e.k
 function whPickList(){
   var picked={}; whLog.entries.forEach(function(e){ if(e.kind==='pick' && !e.cancelledAt) picked[e.k]=e; });
   var out=[];
-  WOs.forEach(function(w, i){ if(!w.embOnly) return; var pm=whPrintMark(w.ref);
+  WOs.forEach(function(w, i){ if(!w.embOnly && !w.alt) return; var pm=whPrintMark(w.ref);
     (w.items||[]).forEach(function(it){ if(picked[whPickKey(w.ref, it.code)]) return; out.push({i:i, wo:w, it:it, k:whPickKey(w.ref, it.code), printedAt:w.printed?(w.printedAt||''):(pm?(pm.printedAt||'').slice(0,10):'')}); }); });
   out.sort(function(a,b){ return (a.printedAt?1:0)-(b.printedAt?1:0) || (a.wo.due||'').localeCompare(b.wo.due||'') || a.wo.ref.localeCompare(b.wo.ref); });
   return out;
@@ -3599,7 +3633,7 @@ function whPickList(){
 // Print from the Warehouse tab: the first page, then the mark on the log
 function whPrint(i, code, qty){
   var w=WOs[i]; if(!w) return;
-  var ok=printWOP(w.ref, code, qty, w.due||'', w.sm||null, {embOnly:true, pickCode:w.pickCode||'', dtf:!!w.dtf});
+  var ok=printWOP(w.ref, code, qty, w.due||'', w.sm||null, w.alt?{alt:true, pickCode:w.pickCode||''}:{embOnly:true, pickCode:w.pickCode||'', dtf:!!w.dtf});
   if(ok===false) return;
   if(IS_EDITOR){ w.printed=true; w.printedAt=w.printedAt||d2s(now()); saveState(); renderWOCards(); }
   if(!cutCanWrite()){ whRender(); return; }
@@ -3609,14 +3643,14 @@ function whPrint(i, code, qty){
 // The editor takes the warehouse's print marks: printed there is printed here
 function whApplyPrintMarks(){
   if(!IS_EDITOR || !stateReady) return; var n=0;
-  WOs.forEach(function(w){ if(!w.embOnly || w.printed) return; var pm=whPrintMark(w.ref); if(!pm) return; w.printed=true; w.printedAt=(pm.printedAt||'').slice(0,10)||d2s(now()); n++; });
+  WOs.forEach(function(w){ if((!w.embOnly && !w.alt) || w.printed) return; var pm=whPrintMark(w.ref); if(!pm) return; w.printed=true; w.printedAt=(pm.printedAt||'').slice(0,10)||d2s(now()); n++; });
   // booked in by the warehouse after embroidery: the works order is complete here too, as at the day it was booked
   var done=[];
   WOs.forEach(function(w, i){ if(!w.embOnly) return; (w.items||[]).forEach(function(it){ var bk=whEntry(embBookKey(w.ref, it.code)); if(bk) done.push({w:w, it:it, bk:bk}); }); });
   done.forEach(function(x){ var w=x.w; recordCompleted(w, x.it); var c=completedWOs[completedWOs.length-1]; if(c && c.ref===w.ref && c.code===x.it.code){ c.completed=(x.bk.bookedAt||'').slice(0,10)||c.completed; c.embBookedAt=x.bk.bookedAt; }
     w.items=w.items.filter(function(y){ return y!==x.it; }); if(!w.items.length){ var ix=WOs.indexOf(w); if(ix>=0) WOs.splice(ix,1); } n++; });
   // a line completed from the card and booked by the warehouse afterwards keeps the booked date (its completed day stays the PM's)
-  completedWOs.forEach(function(c){ if(!c.embOnly || c.embBookedAt) return; var bk=whEntry(embBookKey(c.ref, c.code)); if(bk){ c.embBookedAt=bk.bookedAt; n++; } });
+  completedWOs.forEach(function(c){ if((!c.embOnly && !c.alt) || c.embBookedAt) return; var bk=whEntry(embBookKey(c.ref, c.code)); if(bk){ c.embBookedAt=bk.bookedAt; n++; } });
   if(n){ recalcWOs(); recalcQtys(); updateStats(); renderTable(); renderWOCards(); refreshWOModal(); renderCompleted(); saveState(); }
   return n;
 }
@@ -3627,9 +3661,9 @@ function whRenderPick(can){
   if(!list.length) pb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:1.4rem;color:#6b7280">Nothing waiting to be printed or picked</td></tr>';
   else pb.innerHTML=list.map(function(l){ var w=l.wo, cust=w.sm?(w.sm.custName||w.sm.customer||''):'';
     return '<tr'+(l.printedAt?'':' style="background:#fff7ed"')+'><td style="font-weight:600">'+(l.printedAt?esc(fmtD(l.printedAt)):'<span class="sm-tag warn">needs printing</span>')+'</td><td>'+esc(fmtD(w.due))+'</td><td style="font-family:monospace;font-size:11px">'+esc(w.ref)+'</td>'
-      +'<td style="font-family:monospace;font-size:12px;font-weight:700;color:#4c1d95">'+(w.pickCode?esc(w.pickCode)+(embBaseKnown(w.pickCode)?'':' <span class="sm-tag warn" title="Not a product in the buffer: the PM sets the base code on the works order">not a stock code</span>'):'<span class="sm-tag warn">base code not found</span>')+'</td><td style="font-family:monospace;font-size:11px">'+esc(l.it.code)+'</td><td>'+esc(cust)+'</td>'
+      +'<td style="font-family:monospace;font-size:12px;font-weight:700;color:#4c1d95">'+(w.pickCode?esc(w.pickCode)+(embBaseKnown(w.pickCode)?'':' <span class="sm-tag warn" title="Not a product in the buffer: the PM sets the base code on the works order">not a stock code</span>'):'<span class="sm-tag warn">base code not found</span>')+'</td><td style="font-family:monospace;font-size:11px">'+esc(l.it.code)+(w.alt?' <span class="sm-tag" style="background:#b45309;color:#fff" title="Alteration: hand the picked garments to production, who alter them and hand them back to be booked in">ALT &rarr; production</span>':'')+'</td><td>'+esc(cust)+'</td>'
       +'<td style="text-align:right;font-weight:700">'+Math.round(l.it.qty).toLocaleString()+'</td>'
-      +'<td style="text-align:center;white-space:nowrap"><button class="btn" style="font-size:10px;padding:2px 8px;color:#1e40af;border-color:#b6c4e8" title="'+(l.printedAt?'Print the sheet again':'Print the sheet for the embroidery room (first page only); this marks the works order printed')+'" onclick="whPrint('+l.i+',\''+esc(l.it.code)+'\','+l.it.qty+')">&#128424; '+(l.printedAt?'Print again':'Print')+'</button> '
+      +'<td style="text-align:center;white-space:nowrap"><button class="btn" style="font-size:10px;padding:2px 8px;color:#1e40af;border-color:#b6c4e8" title="'+(l.printedAt?'Print the sheet again':(w.alt?'Print the works order for production; this marks it printed':'Print the sheet for the embroidery room (first page only); this marks the works order printed'))+'" onclick="whPrint('+l.i+',\''+esc(l.it.code)+'\','+l.it.qty+')">&#128424; '+(l.printedAt?'Print again':'Print')+'</button> '
       +(can?'<button class="btn" style="font-size:10px;padding:2px 8px;color:#4c1d95;border-color:#c4b5fd" onclick="whMarkPicked(\''+esc(l.k)+'\','+l.i+',\''+esc(l.it.code)+'\')">&#10003; Picked</button>':'')+'</td></tr>'; }).join('');
   var hist=document.getElementById('whPickedHist'); if(!hist) return;
   // 27 Nov 2026 (Luke): the picks live in their own closed Picked history folder, every pick kept, with a search
@@ -3658,8 +3692,9 @@ function embQueue(){
     if(whEntry(embBookKey(ref, code))) return;
     var i=WOs.indexOf(w); var em=whEntry(k)||{};
     out.push({i:i, wo:w, ref:ref, code:code, pickCode:(w&&w.pickCode)||(pk&&pk.pickCode)||'', qty:it?it.qty:((pk&&pk.qty)||0), customer:w&&w.sm?(w.sm.custName||w.sm.customer||''):((pk&&pk.customer)||''), due:w?(w.due||''):((pk&&pk.due)||''), pickedAt:pk?(pk.pickedAt||'').slice(0,10):'', picked:!!pk, machine:em.machine||'', allocatedAt:em.allocatedAt||'', doneAt:em.doneAt||'', k:k}); };
-  whLog.entries.forEach(function(pk){ if(pk.kind!=='pick' || pk.cancelledAt) return;
+  whLog.entries.forEach(function(pk){ if(pk.kind!=='pick' || pk.cancelledAt || pk.alt) return;
     var w=null; WOs.forEach(function(x){ if(x.ref===pk.ref) w=x; }); var it=w?(w.items||[]).filter(function(x){ return x.code===pk.code; })[0]:null;
+    if(w && w.alt) return;   // an alteration is production's, never the embroidery room's
     push(pk, w, it); });
   WOs.forEach(function(w){ if(!w.embOnly) return; (w.items||[]).forEach(function(it){ push(null, w, it); }); });
   out.sort(function(a,b){ return (a.doneAt?1:0)-(b.doneAt?1:0) || (a.machine?1:0)-(b.machine?1:0) || (a.due||'').localeCompare(b.due||'') || a.ref.localeCompare(b.ref); });
@@ -3742,9 +3777,10 @@ function embToBook(){
   var out=embQueue().filter(function(l){ return !!l.doneAt; }), seen={}; out.forEach(function(l){ seen[l.k]=1; });
   // completed from the card before the guard (18 Nov 2026): no done mark and
   // no book-in, so the stock never moved in Sage - here until the warehouse books it
-  completedWOs.forEach(function(c){ if(!c.embOnly || c.embBookedAt) return; var k=embKey(c.ref, c.code); if(seen[k] || whEntry(embBookKey(c.ref, c.code))) return; seen[k]=1;
-    var m=null; smMade.forEach(function(x){ if(x.ref===c.ref && x.code===c.code) m=x; });
-    out.push({i:-1, wo:null, ref:c.ref, code:c.code, pickCode:c.pickCode||'', qty:c.qty||0, customer:m?(m.customer||''):'', due:c.due||'', pickedAt:'', picked:false, machine:'', allocatedAt:'', doneAt:(c.completed||'')+'T00:00:00.000Z', k:k, fromCard:true}); });
+  // an alteration completed by production (18 Dec 2026) comes here the same way: the base garment written off, the altered code booked in
+  completedWOs.forEach(function(c){ if((!c.embOnly && !c.alt) || c.embBookedAt) return; var k=embKey(c.ref, c.code); if(seen[k] || whEntry(embBookKey(c.ref, c.code))) return; seen[k]=1;
+    var m=null; smMade.forEach(function(x){ if(x.ref===c.ref && x.code===c.code) m=x; }); var pk=whEntry(whPickKey(c.ref, c.code));
+    out.push({i:-1, wo:null, ref:c.ref, code:c.code, pickCode:c.pickCode||'', qty:c.qty||0, customer:m?(m.customer||''):'', due:c.due||'', pickedAt:pk?(pk.pickedAt||'').slice(0,10):'', picked:!!pk, machine:'', allocatedAt:'', doneAt:(c.completed||'')+'T00:00:00.000Z', k:k, fromCard:!c.alt, alt:!!c.alt}); });
   return out;
 }
 // One write-off file and one add-stock file, a row per line (one line from
@@ -3754,14 +3790,15 @@ function embBookFiles(lines){
   var date=ukDate(d2s(now())), stamp=d2s(now());
   var off=[['StockCode','Location','Bin','Qty','Reference1','Reference2','ActivityDate','WriteOffCat']];
   var add=[['StockCode','Location','Bin','Qty','StockExported','Reference1']];
-  lines.forEach(function(l){
-    off.push([l.pickCode, WRITEOFF_LOCATION, '', Math.round(l.qty), EMB_WRITEOFF_REF1, sageRef(l.ref), date, WRITEOFF_CAT]);
-    add.push([l.code, EMB_BOOKIN_LOCATION, '', Math.round(l.qty), '', sageRef(EMB_WRITEOFF_REF1+' '+l.ref, 'EMB '+l.ref, l.ref)]); });
+  lines.forEach(function(l){ var ref1=l.alt?ALT_WRITEOFF_REF1:EMB_WRITEOFF_REF1, short=l.alt?'ALT':'EMB';
+    off.push([l.pickCode, WRITEOFF_LOCATION, '', Math.round(l.qty), ref1, sageRef(l.ref), date, WRITEOFF_CAT]);
+    add.push([l.code, EMB_BOOKIN_LOCATION, '', Math.round(l.qty), '', sageRef(ref1+' '+l.ref, short+' '+l.ref, l.ref)]); });
   var csv=function(rows){ return rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n')+'\r\n'; };
   var tag=lines.length===1 ? lines[0].ref.replace(/[^A-Za-z0-9-]/g,'_') : lines.length+'lines';
-  return [{name:'EMB_WriteOff_'+tag+'_'+stamp+'.csv', text:csv(off)}, {name:'EMB_BookIn_'+tag+'_'+stamp+'.csv', text:csv(add)}];
+  var pre=lines.length && lines.every(function(l){ return l.alt; }) ? 'ALT' : 'EMB';   // a batch of alterations alone is named for them
+  return [{name:pre+'_WriteOff_'+tag+'_'+stamp+'.csv', text:csv(off)}, {name:pre+'_BookIn_'+tag+'_'+stamp+'.csv', text:csv(add)}];
 }
-function embBookEntry(l, ts, files){ return {k:embBookKey(l.ref, l.code), kind:'embbook', ref:l.ref, code:l.code, baseCode:l.pickCode, qty:l.qty, bookedAt:ts, files:files.map(function(f){ return f.name; })}; }
+function embBookEntry(l, ts, files){ return {k:embBookKey(l.ref, l.code), kind:'embbook', ref:l.ref, code:l.code, baseCode:l.pickCode, qty:l.qty, bookedAt:ts, files:files.map(function(f){ return f.name; }), alt:l.alt?true:undefined}; }
 function embToggleAll(state){ document.querySelectorAll('.wh-emb').forEach(function(cb){ cb.checked=state; }); }
 function embBookSelected(){ if(!cutCanWrite()){ alert('This PC cannot write to the warehouse log: Set up this PC with the token first.'); return; }
   var keys={}; document.querySelectorAll('.wh-emb:checked').forEach(function(cb){ keys[cb.getAttribute('data-k')]=1; });
@@ -3788,13 +3825,13 @@ function embBookIn(k){ if(!cutCanWrite()) return;
 function whMarkPicked(k, i, code){ if(!cutCanWrite()) return;
   var w=WOs[i]; if(!w) return; var it=(w.items||[]).filter(function(x){ return x.code===code; })[0]; if(!it) return;
   whSave('Picked: '+w.ref, function(d){ if(d.entries.some(function(e){ return e.k===k && !e.cancelledAt; })) return false;
-    d.entries.push({k:k, kind:'pick', ref:w.ref, code:code, pickCode:w.pickCode||'', qty:it.qty, due:w.due||'', customer:w.sm?(w.sm.custName||w.sm.customer||''):'', pickedAt:now().toISOString()}); return true; }, whAfter); }
+    d.entries.push({k:k, kind:'pick', ref:w.ref, code:code, pickCode:w.pickCode||'', qty:it.qty, due:w.due||'', customer:w.sm?(w.sm.custName||w.sm.customer||''):'', pickedAt:now().toISOString(), alt:w.alt?true:undefined}); return true; }, whAfter); }
 function whUnpick(k){ if(!cutCanWrite()) return; if(!confirm('Undo the pick? The line goes back to the To pick list.')) return;
   whSave('Pick undone: '+k.split('|')[1], function(d){ var i=d.entries.findIndex(function(e){ return e.k===k; }); if(i<0) return false; d.entries.splice(i,1); return true; }, whAfter); }
 function renderWarehouse(){
   var sa=document.getElementById('whUpdated');
   // Pending = completed items NOT yet booked locally
-  var pending=completedWOs.filter(function(c){ return !c.embOnly && !bookedMap[whKey(c)]; });   // embroidery-only lines are booked in from EMB to book in
+  var pending=completedWOs.filter(function(c){ return !c.embOnly && !c.alt && !bookedMap[whKey(c)]; });   // embroidery-only and alteration lines are booked in from EMB / alterations to book in
   var booked=whBookedAll();
 
   // Pending table
@@ -3846,7 +3883,7 @@ function renderWarehouse(){
       var k=whKey(c); var info=bookedMap[k]||{};
       var e=c.__emb;
       return '<tr class="booked-row"><td style="font-weight:600">'+fmtD(info.booked)+'</td>'
-        +'<td>'+fmtD(c.completed)+(e?'<div class="sm-sub" style="font-size:10px">embroidery</div>':'')+'</td>'
+        +'<td>'+fmtD(c.completed)+(e?'<div class="sm-sub" style="font-size:10px">'+(e.alt?'alteration':'embroidery')+'</div>':'')+'</td>'
         +'<td style="font-family:monospace;font-size:11px">'+esc(c.ref)+'</td>'
         +'<td style="font-family:monospace;font-size:11px">'+esc(c.code)+(e?'<div class="sm-sub" style="font-size:10px">'+esc(e.baseCode||'')+' written off</div>':'')+'</td>'
         +'<td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(c.desc)+(e?' &middot; '+esc((e.files||[]).join(', ')):'')+'">'+esc(c.desc)+(e?'<div class="sm-sub" style="font-size:10px">'+esc((e.files||[]).join(', '))+'</div>':'')+'</td>'
@@ -3904,7 +3941,7 @@ function whMarkSelected(){ if(!cutCanWrite()){ alert('This PC cannot write to th
 
 
 function whPendingList(){
-  return completedWOs.filter(function(c){ return !c.embOnly && !bookedMap[whKey(c)]; })
+  return completedWOs.filter(function(c){ return !c.embOnly && !c.alt && !bookedMap[whKey(c)]; })
     .sort(function(a,b){ return (b.completed||'').localeCompare(a.completed||''); });
 }
 function whCopyPending(){
@@ -4453,15 +4490,15 @@ function smCreate(key){
   if(!IS_EDITOR) return;
   var o0=smFind(key); if(!o0) return;
   if(!o0.embOnly && !smConfirmNoTemplate([o0.code])) return;
-  if(!o0.embOnly && cutRaiseBlock([o0.code])) return;   // nothing to cut it from
+  if(!o0.embOnly && !o0.alt && cutRaiseBlock([o0.code])) return;   // nothing to cut it from
   var o=smTake(key); if(!o) return;
   var part=smNextPart(smSoKey(o)), ref=smMakeRef(o,part);
   var hasDate=/^\d{4}-\d{2}-\d{2}$/.test(o.promised);
-  WOs.push(smMarkEmb(smMarkDtf(stampWO({ ref:ref, start:'', due:smDue(o), items:[{code:o.code, qty:smTake0(o)}],
+  WOs.push(smMarkAlt(smMarkEmb(smMarkDtf(stampWO({ ref:ref, start:'', due:smDue(o), items:[{code:o.code, qty:smTake0(o)}],
     sm:{ lineKey:o.key, seenAt:o.seenAt||'', company:o.company, so:o.so, seq:o.seq, part:part,
          customer:o.customer, custOrder:o.custOrder||'',
          custName:o.custName||o.customer||'', desc:o.desc, maker:o.maker,
-         promised:o.promised, dateAssumed:!hasDate, notes:[] } })), o));
+         promised:o.promised, dateAssumed:!hasDate, notes:[] } })), o), o));
   smSeen[o.key]={what:'wo', ref:ref};
   smLog(o, ref, part);
   smAfterChange();
@@ -4547,16 +4584,16 @@ function smCreateAllShown(){
   if(!confirm('Raise works orders for the '+keys.length+' ticked line'+(keys.length===1?'':'s')+'?')) return;
   var codes=keys.map(function(k){ var o=smFind(k); return o?o.code:''; });
   if(!smConfirmNoTemplate(smEmbCodes(codes, keys))) return;
-  if(cutRaiseBlock(smEmbCodes(codes, keys))) return;   // nothing to cut it from (embroidery-only lines are picked, not cut)
+  if(cutRaiseBlock(smNoCutCodes(codes, keys))) return;   // nothing to cut it from (embroidery-only and alteration lines are picked, not cut)
   keys.forEach(function(k){
     var o=smTake(k); if(!o) return;
     var part=smNextPart(smSoKey(o)), ref=smMakeRef(o,part);
     var hasDate=/^\d{4}-\d{2}-\d{2}$/.test(o.promised);
-    WOs.push(smMarkEmb(smMarkDtf(stampWO({ ref:ref, start:'', due:smDue(o), items:[{code:o.code, qty:smTake0(o)}],
+    WOs.push(smMarkAlt(smMarkEmb(smMarkDtf(stampWO({ ref:ref, start:'', due:smDue(o), items:[{code:o.code, qty:smTake0(o)}],
       sm:{ lineKey:o.key, seenAt:o.seenAt||'', company:o.company, so:o.so, seq:o.seq, part:part,
            customer:o.customer, custOrder:o.custOrder||'',
            custName:o.custName||o.customer||'', desc:o.desc, maker:o.maker,
-           promised:o.promised, dateAssumed:!hasDate, notes:[] } })), o));
+           promised:o.promised, dateAssumed:!hasDate, notes:[] } })), o), o));
     smSeen[o.key]={what:'wo', ref:ref};
     smLog(o, ref, part);
   });
@@ -4974,7 +5011,7 @@ var CUT_LATE_DAYS=5;                     // printed this long ago and not cut: f
 // The log began on 29 September 2026: a works order due before that was
 // printed and cut before there was a list, and never belongs on it (Luke).
 var CUTLOG_FROM='2026-09-29';
-function cutInScope(wo){ return !!wo.printed && !wo.embOnly && !wo.finishing && (!wo.due || wo.due>=CUTLOG_FROM); }
+function cutInScope(wo){ return !!wo.printed && !wo.embOnly && !wo.alt && !wo.finishing && (!wo.due || wo.due>=CUTLOG_FROM); }
 var cutLog={entries:[], savedAt:'', sha:null, loadedAt:null, error:'', source:'', busy:false, file:CUTLOG_FILE};
 var cutQ='', cutSec='todo', cutAsAt='', cutFrom='', cutTo='', cutDayOpen={};
 var cutSortKey='printed', cutSortDesc=false, cutNewOnly=false;   // To cut: by date printed or due, oldest first; the headers sort; the New today tile filters
@@ -5517,7 +5554,7 @@ function cutWip(asAt){
     add(e.fabric, e.fabName, cutMetres(e), cutPrice(e), false);
   });
   WOs.forEach(function(w){
-    if(w.embOnly || w.finishing) return;   // picked from stock, or came in made: no cloth
+    if(w.embOnly || w.alt || w.finishing) return;   // picked from stock, or came in made: no cloth
     var since=w.printedAt||w.createdAt||''; if(since && since>d) return;
     cutEntriesFor(w).forEach(function(e){ if(live[e.k]) return; if(e.std==null) return; add(e.fabric, e.fabName, e.std, cutPrice(e), true); });
   });
@@ -6151,6 +6188,7 @@ function smRenderInner(){
           +'<td><strong>'+esc(o.code||'(no code)')+'</strong>'
             +'<span class="sm-tag'+(smIsOH(o.company)?' oh':'')+'">'+(smIsOH(o.company)?'OH':'TIB')+'</span>'
             +(warn?'<span class="sm-tag warn">'+esc(o.cat.replace('REVIEW - ',''))+'</span>':'')
+            +(o.alt?'<span class="sm-tag" style="background:#b45309;color:#fff" title="Alteration: '+esc(o.pickCode||'stock code to be typed')+' is picked from stock and altered by production, nothing is cut">ALT</span>':'')
             +(o.embOnly?'<span class="sm-tag ok" title="Embroidery only: '+esc(o.pickCode||embBaseFor(o.code)||'stock code to be typed')+' is picked from stock and embroidered, nothing is cut">EMB only</span>'
               :smPrintable(o.code)?'<span class="sm-tag ok">prints</span>'
               :dtfPickFor(o.code)?'':'<span class="sm-tag warn" title="No works order data for this code: the WOP will not print until a template is added">no print template</span>')
@@ -6177,7 +6215,10 @@ function smRenderInner(){
             +'<button class="btn" style="font-size:10px;padding:2px 8px" onclick="smDismiss(\''+esc(o.key)+'\')">Dismiss this line</button>'
             +(dtfPickFor(o.code)?'':' <label style="font-size:10.5px;margin-left:10px;cursor:pointer"><input type="checkbox"'+(o.embOnly?' checked':'')
               +' onchange="smSetEmb(\''+esc(o.key)+'\',this.checked)"> Embroidery only &mdash; picked from stock, not cut or made</label>'
-              +(o.embOnly?' <span style="font-size:10.5px">pick <input value="'+esc(o.pickCode||'')+'" placeholder="stock code" onchange="smSetPick(\''+esc(o.key)+'\',this.value)" style="width:150px;padding:1px 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;text-transform:uppercase"> from stock</span>':''))
+              +(o.embOnly?' <span style="font-size:10.5px">pick <input value="'+esc(o.pickCode||'')+'" placeholder="stock code" onchange="smSetPick(\''+esc(o.key)+'\',this.value)" style="width:150px;padding:1px 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;text-transform:uppercase"> from stock</span>':'')
+              +'<div style="margin-top:3px"><label style="font-size:10.5px;margin-left:10px;cursor:pointer" title="An alteration to a stock garment (CT0001S is CT3082SS03 cut down to a short leg): the warehouse picks the base garment and hands it to production, who alter it and hand it back to be booked in. Nothing is cut."><input type="checkbox"'+(o.alt?' checked':'')
+              +' onchange="smSetAlt(\''+esc(o.key)+'\',this.checked)"> Alterations (Alts) &mdash; picked from stock, altered by production, not cut</label>'
+              +(o.alt?' <span style="font-size:10.5px">pick <input value="'+esc(o.pickCode||'')+'" placeholder="stock code" onchange="smSetPick(\''+esc(o.key)+'\',this.value)" style="width:150px;padding:1px 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;text-transform:uppercase"> from stock, hand to production</span>':'')+'</div>')
             +'</td></tr>':'');
       }).join('')
       +'</tbody></table></div>');
@@ -8342,7 +8383,7 @@ function jkPromise(j){ return j.cust ? j.need : j.soNeed; }
 function jkJobs(){
   var jobs=[];
   WOs.forEach(function(w,i){
-    if(w.embOnly || w.finishing) return;
+    if(w.embOnly || w.alt || w.finishing) return;
     (w.items||[]).forEach(function(it){
       if(!(it.qty>0) || !jkIsJacket(it.code) || jkPlan.done[w.ref+'|'+it.code]) return;
       var m=jkMinsFor(it.code), cov=(it.sop&&it.sop.covers)||[], need='', custs=[];
