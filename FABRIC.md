@@ -377,6 +377,18 @@ ticked and cannot go into a write-off file. Two buttons per line:
 - **Standard** drops the cutting room's figure and writes off the standard.
 - **Accept** says the cutting room really did cut that much (`fabric.varOK`).
 
+**A slipped decimal point (22 Dec 2026).** S-TIB877144-Pt2 was logged as
+"14.49 used" but the figure reached the planner as 1449, was accepted with
+the rest of the review list and took 1,434 m off PC2003ECO in Sage. So a
+figure **five times the standard and 50 m over** (`fabVarWild`) is treated as
+a slip, not a lay: **Accept all** leaves it out and names it, **Accept** on
+the line asks with both numbers, and the write-off export asks once more
+before the file is made. The log figure a record took at completion is kept
+as `fabric.logMetres`; while the line is still open, a correction the cutting
+room makes on the log later replaces an untouched actual and clears the
+acceptance (`fabRefreshFromLog`, on each Fabric tab render). A figure the PM
+typed is never overwritten.
+
 The panel covers lines that are still open — those have not gone to Sage, so
 the figure can still be put right. A line exported in one of our own files is left out on
 purpose: that figure **is** what Sage was told, and changing it here would
