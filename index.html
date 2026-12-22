@@ -2722,8 +2722,12 @@ function fabricWriteOffRows(todo){
 // it went in, so the ledger can show exactly which file booked which cloth.
 function exportFabricWriteOff(){
   if(!IS_EDITOR){ alert('View-only mode.'); return; }
-  var todo=fabTickedLines().map(function(l){ return l.c; });
+  var ticked=fabTickedLines(), todo=ticked.map(function(l){ return l.c; });
   if(!todo.length){ alert('Tick the lines to write off first.'); return; }
+  // a figure that looks like a slipped decimal point is asked about once more,
+  // with the numbers, even though it was accepted on the review list
+  var wild=ticked.filter(function(l){ return fabVarWild(l.std, l.actual); });
+  if(wild.length && !confirm('STOP - '+wild.length+' line(s) in this file look like a slipped decimal point:\n\n'+wild.map(fabWildText).join('\n')+'\n\nSage will write off exactly these metres. Send the file anyway?')) return;
   var rows=[['StockCode','Location','Bin','Qty','Reference1','Reference2','ActivityDate','WriteOffCat']].concat(fabricWriteOffRows(todo));
   if(rows.length===1 && !confirm('Every ticked line is at nil metres - nothing goes to Sage. Mark them exported anyway?')) return;
   var stamp=d2s(now()), fname=writeOffFileName();
@@ -6737,6 +6741,7 @@ function fabricRecordFor(it, wo){
   return { code:code, name:edited ? fabricNameFor(code) : (u?u.name:''), perGarment:u?u.metres:null,
            std:u ? fabricStdFor(code, u.metres, it.qty, u.lay, it.code) : null, plies:(u&&u.lay>0&&!isHideCode(code)) ? cutPliesFor(it.code, it.qty, u.lay) : undefined, actual:actual, source:(u?u.source:'')+(edited?' · edited':'')+(fromLog?' · cut log':'')+(share?' · share of the cut':''), edited:edited||undefined, cutShare:share||undefined,
            cutNote:(fromLog||share)&&cf&&cf.note ? cf.note : undefined, cutAt:cf ? cf.cutAt : undefined, cutQty:(cf && cf.qtyCut!=null && !share) ? cf.qtyCut : undefined,
+           logMetres:fromLog ? cf.metres : undefined,   // what the log said when this was taken, so a later correction on the log can be told from a figure the PM typed
            price:code ? fabPriceFor(code) : null,
            // secondary fabrics - mesh inserts - at standard, unless the
            // cutting room adjusted that line on the log
@@ -7976,16 +7981,28 @@ function fabMatches(l,q){ if(!q) return true; var hay=smNorm([l.ref,l.code,l.des
 // it is left alone.
 var FAB_VAR_LIMIT=0.5, FAB_VAR_MIN_M=5;
 function fabVarOdd(std, actual){ return !!(std>0 && actual!=null && actual>0 && Math.abs(actual-std)/std > FAB_VAR_LIMIT && Math.abs(actual-std) >= FAB_VAR_MIN_M); }
+// A figure this far out is a slipped decimal point, not a lay: S-TIB877144-Pt2
+// (10 Dec 2026) had "14.49 used" typed as 1449, was accepted with the rest of
+// the review list and took 1,434 m off PC2003ECO in Sage. Five times the
+// standard AND 50 m over is never accepted in bulk, is confirmed with both
+// numbers on screen one at a time, and is asked about again at export.
+var FAB_VAR_WILD_X=5, FAB_VAR_WILD_M=50;
+function fabVarWild(std, actual){ return !!(std>0 && actual!=null && actual>std*FAB_VAR_WILD_X && actual-std >= FAB_VAR_WILD_M); }
+function fabWildText(l){ return l.ref+' '+l.code+': '+fabM(l.actual)+' m cut against a standard of '+fabM(l.std)+' m'; }
 // Only lines still waiting to be written off. Anything already written off -
 // by one of our files or against the cutting sheet - is history: Luke's
 // rule is that a written-off line is settled and is not reopened here.
 function fabOddLines(){ return fabLines().filter(function(l){
   return l.state==='open' && !(l.c.fabric&&l.c.fabric.varOK) && fabVarOdd(l.std, l.actual); })
   .sort(function(a,b){ return Math.abs(b.varPct)-Math.abs(a.varPct); }); }
-function fabVarAccept(idx){ if(!IS_EDITOR) return; var c=completedWOs[idx]; if(!c||!c.fabric) return; c.fabric.varOK=true; saveState(); fabRender(); }
+function fabVarAccept(idx){ if(!IS_EDITOR) return; var c=completedWOs[idx]; if(!c||!c.fabric) return;
+  if(fabVarWild(c.fabric.std, c.fabric.actual) && !confirm('This looks like a slipped decimal point:\n\n'+fabWildText(fabLine(c, idx))+'\n\nWrite off '+fabM(c.fabric.actual)+' m of '+c.fabric.code+' for this one works order?')) return;
+  c.fabric.varOK=true; saveState(); fabRender(); }
 function fabVarStd(idx){ if(!IS_EDITOR) return; var c=completedWOs[idx]; if(!c||!c.fabric) return; c.fabric.actual=null; delete c.fabric.varOK; saveState(); fabRender(); }
-function fabVarAcceptAll(){ if(!IS_EDITOR) return; var t=fabOddLines(); if(!t.length) return;
-  if(!confirm('Accept the cutting room\'s figure on all '+t.length+' line(s)?\n\nThey will be written off as they stand.')) return;
+function fabVarAcceptAll(){ if(!IS_EDITOR) return; var all=fabOddLines(), wild=all.filter(function(l){ return fabVarWild(l.std, l.actual); }), t=all.filter(function(l){ return !fabVarWild(l.std, l.actual); });
+  if(!all.length) return;
+  if(!t.length){ alert('The only line(s) left look like a slipped decimal point and must be accepted one at a time:\n\n'+wild.map(fabWildText).join('\n')); return; }
+  if(!confirm('Accept the cutting room\'s figure on '+t.length+' line(s)?\n\nThey will be written off as they stand.'+(wild.length ? '\n\nNOT included - '+wild.length+' line(s) that look like a slipped decimal point, accept those one at a time:\n'+wild.map(fabWildText).join('\n') : ''))) return;
   t.forEach(function(l){ l.c.fabric.varOK=true; }); saveState(); fabRender(); }
 function fabVarStdAll(){ if(!IS_EDITOR) return; var t=fabOddLines(); if(!t.length) return;
   if(!confirm('Put all '+t.length+' line(s) back to the standard metres?\n\nThe cutting room\'s figure is dropped on each.')) return;
@@ -8062,8 +8079,24 @@ function fabDayChart(days){
 }
 
 // ── render ───────────────────────────────────────────────────────────────
+// The cutting room corrects a slip on the log after the works order has
+// completed (S-TIB877144-Pt2: 1449 put right to 14.49 two hours later, 10 Dec
+// 2026). While the line is still open here, the correction is taken: only on
+// a line whose actual is still the figure the log gave it (logMetres), never
+// over a number the PM typed, and the acceptance is cleared so it is looked
+// at again. An exported line is settled and is not touched.
+function fabRefreshFromLog(){
+  if(!IS_EDITOR || typeof cutLog==='undefined' || !cutLog || !cutLog.entries || !cutLog.entries.length) return 0;
+  var n=0;
+  completedWOs.forEach(function(c){ var f=c.fabric; if(!f || !f.code || f.logMetres==null || fabState(c)!=='open' || f.actual!==f.logMetres) return;
+    var cf=cutFigureFor(c.ref, c.code, f.code); if(!cf || !cf.adjusted || cf.metres==null || cf.metres===f.logMetres) return;
+    f.actual=cf.metres; f.logMetres=cf.metres; if(cf.note) f.cutNote=cf.note; if(cf.cutAt) f.cutAt=cf.cutAt; delete f.varOK; n++; });
+  if(n) saveState();
+  return n;
+}
 function fabRender(){
   var el=document.getElementById('fabBody'); if(!el) return;
+  fabRefreshFromLog();
   fabBadge();
   var k=fabCompute(), q=fabSrch(), h='', ed=IS_EDITOR;
   var tile=function(l,v,s){ return '<div class="kpi-tile"><div class="l">'+l+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>'; };
