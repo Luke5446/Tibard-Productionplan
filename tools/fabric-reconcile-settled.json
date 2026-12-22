@@ -178,5 +178,35 @@
   "wo": "WO-1775",
   "qty": 11.0,
   "why": "superseded by stock take 22 Dec 2026"
+ },
+ {
+  "code": "CO5222",
+  "wo": "S-OH117087-Pt2",
+  "qty": 0.1,
+  "why": "nil stock on the old code; written off on CO5222ECO in the 22 Dec 2026 catch-up"
+ },
+ {
+  "code": "CO5003",
+  "wo": "S-OH117474-Pt2",
+  "qty": 3.9,
+  "why": "nil stock on the old code; written off on CO5003ECO in the 22 Dec 2026 catch-up"
+ },
+ {
+  "code": "CO5003",
+  "wo": "S-OH117474-Pt3",
+  "qty": 3.9,
+  "why": "nil stock on the old code; written off on CO5003ECO in the 22 Dec 2026 catch-up"
+ },
+ {
+  "code": "CO7003",
+  "wo": "WO-2027",
+  "qty": 7.84,
+  "why": "nil stock on the old code; written off on CO5003ECO in the 22 Dec 2026 catch-up"
+ },
+ {
+  "code": "PC2003ECO",
+  "wo": "S-TIB877144-Pt2",
+  "qty": 1449,
+  "why": "slipped decimal (14.49 typed as 1449); Sage put right by add-stock CutRev S-TIB877144P2 on 22 Dec 2026"
  }
 ]
