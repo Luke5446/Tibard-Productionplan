@@ -25,11 +25,17 @@
    always cover every fabric.
 
    Sections (column Section)
-     0 APP TOTALS     - per fabric: metres the app says it exported, metres
-                        cut on the cutting log but WO not completed yet (so
-                        not written off yet - CORRECT), and completed lines
+     0 APP TOTALS     - per fabric: metres the app says it exported (AppQty),
+                        metres Sage has written off with ref Cutting (SageQty),
+                        Sage HOME free stock now (RunBal column), metres still
+                        missing from Sage, and whether a catch-up of the
+                        missing metres would post (SHORT = Sage holds less
+                        than the missing metres: shelf count needed). Also
+                        metres cut on the cutting log but WO not completed yet
+                        (not written off yet - CORRECT) and completed lines
                         still waiting to be exported.
-     1 STOCK NOW      - @code: Sage confirmed / allocated / free per warehouse.
+     1 STOCK NOW      - @code: Sage confirmed / allocated / free per warehouse
+                        (every fabric's HOME free stock is already in Section 0).
      2 MOVEMENTS      - @code: every movement since @from, newest first,
                         running balance (RunBal). Verdict says whether the
                         movement matches an app export line.
@@ -104,14 +110,29 @@ apptot AS (
 ),
 sagetot AS (
   SELECT StockCode, SUM(Qty) AS SageMetres FROM sage GROUP BY StockCode
+),
+stk AS (
+  SELECT si.Code COLLATE DATABASE_DEFAULT AS StockCode,
+         SUM(w.ConfirmedQtyInStock - (w.QuantityAllocatedSOP + w.QuantityAllocatedStock + w.QuantityAllocatedBOM)) AS FreeQty
+  FROM dbo.WarehouseItem w
+  JOIN dbo.StockItem si ON si.ItemID = w.ItemID
+  WHERE w.WarehouseID IN (SELECT WarehouseID FROM dbo.Warehouse WHERE Name = 'Home')
+  GROUP BY si.Code
+),
+miss AS (
+  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL GROUP BY StockCode
 )
 SELECT * FROM (
   /* 0 - app totals per fabric */
   SELECT 0 AS Section, 'APP TOTALS' AS What,
          t.StockCode, CAST(NULL AS nvarchar(60)) AS WO, CAST(NULL AS date) AS TranDate,
-         t.AppMetres AS AppQty, st.SageMetres AS SageQty, CAST(NULL AS decimal(18,4)) AS RunBal,
+         t.AppMetres AS AppQty, st.SageMetres AS SageQty, k.FreeQty AS RunBal,
          CAST(NULL AS int) AS TypeID,
-         'exported ' + CAST(t.AppLines AS nvarchar(10)) + ' lines ' + CONVERT(nvarchar(10), t.FirstDate, 103) + ' - ' + CONVERT(nvarchar(10), t.LastDate, 103)
+         CASE WHEN ISNULL(mi.MissingQty,0) = 0 THEN 'OK - nothing missing'
+              WHEN mi.MissingQty > ISNULL(k.FreeQty,0) THEN 'SHORT - missing ' + CAST(mi.MissingQty AS nvarchar(20)) + ' m but Sage HOME free is ' + CAST(ISNULL(k.FreeQty,0) AS nvarchar(20)) + ' m: shelf count needed'
+              ELSE 'MISSING ' + CAST(mi.MissingQty AS nvarchar(20)) + ' m in ' + CAST(mi.MissingLines AS nvarchar(10)) + ' lines (Section 3) - catch-up will post' END
+           + ' | Sage HOME free: ' + CAST(ISNULL(k.FreeQty,0) AS nvarchar(20)) + ' m'
+           + ' | exported ' + CAST(t.AppLines AS nvarchar(10)) + ' lines ' + CONVERT(nvarchar(10), t.FirstDate, 103) + ' - ' + CONVERT(nvarchar(10), t.LastDate, 103)
            + ' | cut, WO not completed yet: ' + CAST(ISNULL(p.CutNotCompleted,0) AS nvarchar(20)) + ' m'
            + ' | completed, not exported: ' + CAST(ISNULL(p.CompletedNotExported,0) AS nvarchar(20)) + ' m' AS Verdict,
          CAST(NULL AS nvarchar(80)) AS ExportFile, CAST(NULL AS date) AS ExportedAt,
@@ -119,6 +140,8 @@ SELECT * FROM (
          CAST(0 AS bigint) AS SortKey
   FROM apptot t
   LEFT JOIN sagetot st ON st.StockCode = t.StockCode
+  LEFT JOIN stk     k  ON k.StockCode  = t.StockCode
+  LEFT JOIN miss    mi ON mi.StockCode = t.StockCode
   LEFT JOIN #pend  p  ON p.StockCode  = t.StockCode
   UNION ALL
   /* 1 - stock now for @code */
