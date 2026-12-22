@@ -44,8 +44,12 @@ def main():
             a['m'] += m
         add(f.get('code'), metres(f))
         for x in f.get('extras') or []: add(x.get('code'), metres(x))
+    # lines settled another way (e.g. a shelf count after a failed file): dropped so they stop showing as missing
+    settled_path = os.path.join(HERE, 'fabric-reconcile-settled.json')
+    settled = {(x['code'], x['wo']) for x in json.load(open(settled_path))} if os.path.exists(settled_path) else set()
     rows = []
     for (ref, code, date), a in agg.items():
+        if (code, sageref(ref)) in settled: continue
         q = math.ceil(a['m'] / HIDE_STEP - 1e-9) * HIDE_STEP if code.upper() in HIDE_CODES else round(a['m'] * 100) / 100
         rows.append((code, sageref(ref), date, q, a['file'], a['exp']))
     rows.sort(key=lambda r: (r[2], r[1], r[0]))
