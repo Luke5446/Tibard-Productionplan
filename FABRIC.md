@@ -611,23 +611,40 @@ The KPLN aprons buy the strap in, and the Knoops apron's loop is cocoa cloth:
 no hide.
 
 - `HIDE_CODES` names the codes stocked by the hide; `isHideCode`, `hideStd`.
-- The **standard** for a hide line is **half hides, rounded up** from rating ×
-  quantity (`HIDE_STEP`), with no 3 cm per ply and no plies (`fabricStdFor`).
-  The cutting room often cuts just half a hide (Luke, 10 Dec 2026). 30 straps
-  at 0.0125 = 0.375 → 0.5; 50 = 0.63 → 1; 100 = 1.25 → 1.5.
+- The **standard** for a hide line is the **fraction of a hide** its garments
+  take (rating × quantity, 4 dp), with no 3 cm per ply and no plies
+  (`fabricStdFor`). 50 clasp straps at 0.0125 = 0.625.
 - Whatever decided the main cloth (a marker, a lay plan, All Costings), a hide
   on the works order data is a line of its own (`fabricUsageBase` adds it),
   so the Pilot Light apron's leather loop reaches the cutting log although the
   marker AP0630100 decides the navy. A hide is never taken as the contrast.
-- The **cutting log** pre-fills half hides, labels the box "hide(s)", and
-  turns a part hide typed into the next half (asking first). "Cut for N"
-  works out hides for N.
-- The **write-off file** carries half hides.
+- The **cutting log** pre-fills the fraction and labels the box "hide(s)"; the
+  cutter leaves it unless a whole hide was cut up.
+- The **write-off file carries a running total** (Luke, 23 Dec 2026). From 10
+  to 18 Dec every order with leather wrote off at least half a hide, however
+  few straps it took: six orders took 3 hides off Sage while the shelf stayed
+  at 3. Now `hideFileRows` adds up the leather the exported lines took and
+  puts another half hide (`HIDE_STEP`) in the file only once the halves
+  already written off are used up: `hidePool` = used (the `hideUsed` mark
+  stamped on each record as its file is made) vs wrote (the `hideFile` mark on
+  the record whose file carried the half). An order the halves in hand still
+  cover puts no leather row in the file. The marks travel with the line
+  through Undo and a second completion (like the export marks) and go when an
+  export is undone, so nothing counts twice. The total starts from the count
+  of 23 Dec 2026 (`HIDE_POOL_SINCE`: 3 on the shelf, Sage put back to 3 by
+  Fabric_AddStock_StockTake_LEATHERHIDE_2026-12-23.csv); lines exported
+  before it carry no marks. WO-2521's rejected 14:56 file is settled by the
+  count (tools/fabric-reconcile-settled.json). The Fabric tab has a Leather
+  tile: used, written off, in hand.
+- The **monthly reconcile** (tools/build-fabric-reconcile.py) expects a
+  leather row only where a record carries `hideFile` (the old half-a-hide
+  figure for files before the count).
 - The **printed works order** shows "0.0125 of a hide (80 a hide)" and
-  "1 hide (half hides: a hide cut into is written off to the half)".
+  "0.625 of a hide (Sage is written off in half hides as the running total
+  fills)".
 - `fabFixHides` runs on every load: a completed line not yet written off is
-  re-rated to half hides, and given the hide line where the record was frozen
-  before the style carried one. A line already written off is left as Sage was
-  told; the difference is settled by a count of the hides on the shelf, which
-  rounds DOWN to the half (3.2 on the shelf is 3). Catch-up 10 Dec 2026: Sage
-  3.85, counted 3.2 → 3, written off 0.85 ref "Leather catch-up".
+  re-rated to the fraction, and given the hide line where the record was
+  frozen before the style carried one. A line already written off is left as
+  Sage was told; the difference is settled by a count of the hides on the
+  shelf, which rounds DOWN to the half (3.2 on the shelf is 3). Catch-up 10 Dec
+  2026: Sage 3.85, counted 3.2 → 3, written off 0.85 ref "Leather catch-up".
