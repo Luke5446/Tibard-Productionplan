@@ -43,12 +43,15 @@
                         'Cutting' row for that WO + code = file taken, nothing
                         posted. Grouped by file in the ExportFile column, so
                         the failing period shows at once. These need posting -
-                        EXCEPT the rows marked ABSORBED BY STOCK TAKE: a stock
-                        take on that fabric AFTER the line's date set Sage to
-                        the shelf, and the cloth was already off the shelf, so
-                        the count has taken it. Posting it again doubles it
-                        (CO5003DEN, 23 Dec 2026). Those rows are left out of
-                        the MISSING totals in Sections 0 and 7.
+                        EXCEPT the rows marked ABSORBED BY STOCK TAKE: the
+                        planner's stock take on that fabric came AFTER the
+                        line was exported, so it took the line as already in
+                        Sage and set Sage to the shelf without it. The count
+                        has it; posting it again doubles it (CO5003DEN, 23 Dec
+                        2026). Those rows are left out of the MISSING totals in
+                        Sections 0 and 7. A line exported AFTER the count still
+                        has to post (the count left it in Sage on purpose).
+                        Same-day cases are flagged to check by hand.
      4 QTY DIFFERENT  - Sage has the WO + code but a different quantity.
      5 DOUBLE         - WO + code written off more than once in Sage. Verdict
                         says REVERSED when an add-stock with a 'Cut rev' /
@@ -1825,7 +1828,7 @@ matched AS (
   FROM #app a
   LEFT JOIN sage s ON s.StockCode = a.StockCode AND s.WO = a.WO
   OUTER APPLY (SELECT TOP 1 x.TakeDate, x.TakeRef, x.TakeQty, x.TakeType
-               FROM stake x WHERE x.StockCode = a.StockCode AND x.TakeDate > a.ActDate
+               FROM stake x WHERE x.StockCode = a.StockCode AND x.TakeDate >= a.ExportedAt
                ORDER BY x.TakeDate DESC, x.TakeID DESC) t
 ),
 item AS (
@@ -1858,7 +1861,7 @@ stk AS (
   GROUP BY si.Code
 ),
 miss AS (
-  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL AND TakeDate IS NULL GROUP BY StockCode
+  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL AND NOT (TakeDate > ExportedAt) GROUP BY StockCode
 )
 SELECT * FROM (
   /* 0 - app totals per fabric */
@@ -1910,12 +1913,15 @@ SELECT * FROM (
   WHERE h.TransactionDate >= @from
   UNION ALL
   /* 3 - app export lines with no Sage row at all */
-  SELECT 3, CASE WHEN m.TakeDate IS NULL THEN 'MISSING IN SAGE - post it' ELSE 'ABSORBED BY STOCK TAKE - do not post' END, m.StockCode, m.WO, m.ActDate,
+  SELECT 3, CASE WHEN m.TakeDate IS NULL THEN 'MISSING IN SAGE - post it'
+                 WHEN m.TakeDate > m.ExportedAt THEN 'ABSORBED BY STOCK TAKE - do not post'
+                 ELSE 'STOCK TAKE SAME DAY - check which came first' END, m.StockCode, m.WO, m.ActDate,
          m.Qty, NULL, NULL, NULL,
          CASE WHEN m.TakeDate IS NULL THEN 'file taken, nothing posted'
-              ELSE 'file taken, nothing posted, but the stock take of ' + CONVERT(nvarchar(10), m.TakeDate, 103) + ' (' + m.TakeRef + ', ' + CAST(m.TakeQty AS nvarchar(20)) + ' m ' + CASE WHEN m.TakeType = 5 THEN 'off' ELSE 'on' END + ') set Sage to the shelf after this cloth was cut - already counted, posting it again doubles it' END,
+              WHEN m.TakeDate > m.ExportedAt THEN 'file taken, nothing posted, but the stock take of ' + CONVERT(nvarchar(10), m.TakeDate, 103) + ' (' + m.TakeRef + ', ' + CAST(m.TakeQty AS nvarchar(20)) + ' m ' + CASE WHEN m.TakeType = 5 THEN 'off' ELSE 'on' END + ') came after this export and took the line as already in Sage - the count has it, posting it again doubles it'
+              ELSE 'file taken, nothing posted; a stock take (' + m.TakeRef + ', ' + CAST(m.TakeQty AS nvarchar(20)) + ' m) posted the same day as the export. Counted AFTER the export = absorbed, do not post; counted BEFORE = post it' END,
          m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
-         CASE WHEN m.TakeDate IS NULL THEN 0 ELSE 1000000 END + ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile, m.StockCode, m.WO)
+         CASE WHEN m.TakeDate IS NULL THEN 0 WHEN m.TakeDate > m.ExportedAt THEN 2000000 ELSE 1000000 END + ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile, m.StockCode, m.WO)
   FROM matched m WHERE m.TranID IS NULL
   UNION ALL
   /* 4 - in Sage but a different quantity */
@@ -1951,10 +1957,10 @@ SELECT * FROM (
   SELECT 7, 'FILE SUMMARY', NULL, NULL, MAX(m.ActDate),
          SUM(m.Qty), SUM(CASE WHEN m.TranID IS NOT NULL THEN m.Qty END), NULL, NULL,
          CAST(COUNT(*) AS nvarchar(10)) + ' lines | ' + CAST(SUM(CASE WHEN m.TranID IS NOT NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' in Sage | '
-           + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate IS NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' MISSING = '
-           + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate IS NULL THEN m.Qty ELSE 0 END) AS nvarchar(20)) + ' m'
-           + CASE WHEN SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate IS NOT NULL THEN 1 ELSE 0 END) > 0
-                  THEN ' | ' + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate IS NOT NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' absorbed by a stock take (do not post)' ELSE '' END,
+           + CAST(SUM(CASE WHEN m.TranID IS NULL AND NOT (m.TakeDate > m.ExportedAt) THEN 1 ELSE 0 END) AS nvarchar(10)) + ' MISSING = '
+           + CAST(SUM(CASE WHEN m.TranID IS NULL AND NOT (m.TakeDate > m.ExportedAt) THEN m.Qty ELSE 0 END) AS nvarchar(20)) + ' m'
+           + CASE WHEN SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate > m.ExportedAt THEN 1 ELSE 0 END) > 0
+                  THEN ' | ' + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate > m.ExportedAt THEN 1 ELSE 0 END) AS nvarchar(10)) + ' absorbed by a stock take (do not post)' ELSE '' END,
          m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
          ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile)
   FROM (SELECT StockCode, WO, ActDate, Qty, ExportFile, ExportedAt, MAX(TranID) AS TranID, MAX(TakeDate) AS TakeDate

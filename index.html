@@ -5863,13 +5863,28 @@ function stExpected(code){
 function stAdhoc(code){ if(!cutCanWrite()) return; code=(code||'').toUpperCase(); if(!code) return;
   if(stPending().some(function(p){ return p.code===code; })){ alert(code+' is already on the list.'); return; }
   stSave('Stock take: ad hoc '+code, function(d){ if(d.entries.some(function(e){ return e.kind==='adhoc' && e.code===code && !e.doneK; })) return false; d.entries.push({k:'adhoc|'+code+'|'+new Date().toISOString(), kind:'adhoc', code:code, at:new Date().toISOString()}); return true; }, stAfter); }
+function stSageStale(sageAt){ return !sageAt || sageAt!==d2s(now()); }
+// Cutting files that went to Sage AFTER the Sage figure a count was judged
+// against: the figure no longer holds, so the adjustment worked out from it
+// would be out by these metres (CO5003DEN, 23 Dec 2026).
+function stMovedSince(code, sageAt){ var m=0, files={}; if(!sageAt) return {metres:0, files:[]};
+  completedWOs.forEach(function(c){ if(!c.fabricExportedAt || c.fabricExportedAt<=sageAt || c.fabricExportFile==='Sage - cutting sheet') return; var f=c.fabric; if(!f) return;
+    var hit=0; if((f.code||'').toUpperCase()===code){ var mm=(f.actual!=null)?f.actual:f.std; if(mm>0) hit+=mm; }
+    (f.extras||[]).forEach(function(x){ if((x.code||'').toUpperCase()===code){ var xm=(x.actual!=null)?x.actual:x.std; if(xm>0) hit+=xm; } });
+    if(hit>0){ m+=hit; files[c.fabricExportFile||c.fabricExportedAt]=1; } });
+  return {metres:Math.round(m*100)/100, files:Object.keys(files).sort()}; }
 function stCount(key){ if(!cutCanWrite()) return;
   var pend=stPending().filter(function(p){ return p.k===key; })[0]; if(!pend) return;
   var inp=document.querySelector('[data-stm="'+key+'"]'), nt=document.querySelector('[data-stn="'+key+'"]');
   var m=parseFloat(inp?inp.value:''); if(isNaN(m)||m<0){ alert('Type the metres counted for '+pend.code+'.'); return; }
   var r=fabStock.rows[pend.code]||{}, exp=stExpected(pend.code), cls=(stClasses()[pend.code]||{}).abc||'C', at=new Date().toISOString();
+  // the expected figure is Sage's stock AS PASTED less the cloth cut since;
+  // a paste from an earlier day may already be behind a cutting file that
+  // posted, and the adjustment would then be out by that file (Luke, 23 Dec 2026)
+  var stale=stSageStale(exp.sageAt);
+  if(stale && !confirm('Sage stock for '+pend.code+' is from '+(exp.sageAt?fmtD(exp.sageAt):'no paste')+', not today.\n\nIf cloth was written off in Sage since then, the adjustment will be wrong by that much. Best: paste today\'s Sage fabric stock first, then count.\n\nCount against the old figure anyway?')) return;
   var rec={k:'count|'+pend.code+'|'+at, kind:'count', code:pend.code, name:r.desc||fabricNameFor(pend.code), supName:r.supName||'', day:d2s(now()), at:at, counted:Math.round(m*100)/100, note:(nt?nt.value:'').trim(),
-           why:pend.kind, listedOn:pend.day||'', abc:pend.abc||cls, expected:exp, diff:exp.toHand==null?null:Math.round((m-exp.toHand)*100)/100, recountOf:pend.kind==='recount'?pend.k:undefined};
+           why:pend.kind, listedOn:pend.day||'', abc:pend.abc||cls, expected:exp, diff:exp.toHand==null?null:Math.round((m-exp.toHand)*100)/100, recountOf:pend.kind==='recount'?pend.k:undefined, sageStale:stale||undefined};
   stSave('Stock take: '+pend.code+' '+rec.counted+' m', function(d){ var src=d.entries.filter(function(x){ return x.k===key; })[0]; if(!src) return false;
     if(pend.kind==='pick'){ if(src.countedK) return false; src.countedK=rec.k; } else if(pend.kind==='adhoc'){ if(src.doneK) return false; src.doneK=rec.k; } else { if(src.recountedBy) return false; src.recountedBy=rec.k; }
     d.entries.push(rec); return true; }, stAfter); }
@@ -5893,6 +5908,11 @@ function stCancelAdhoc(key){ if(!cutCanWrite()) return; stSave('Stock take: ad h
 function stFileName(kind){ var t=now(); return 'StockTake_'+kind+'_'+d2s(t)+'_'+String(t.getHours()).padStart(2,'0')+String(t.getMinutes()).padStart(2,'0')+'.csv'; }
 function stExport(kind){ if(!IS_EDITOR){ alert('View-only mode.'); return; } if(!cutCanWrite()){ alert('This PC cannot write the stock take log - set the token first.'); return; }
   var neg=kind==='WriteOff', ticked=stOpenCounts().filter(function(e){ return e.pmOk && e.diff!=null; });
+  // a count whose Sage figure a later cutting file has overtaken is held back:
+  // posting its adjustment would be out by that file. Paste today's Sage
+  // stock and recount it.
+  var moved=[]; ticked=ticked.filter(function(e){ var mv=stMovedSince(e.code, e.expected&&e.expected.sageAt); if(!(mv.metres>0)) return true; moved.push(e.code+': '+mv.metres+' m went to Sage in '+mv.files.join(', ')+' after the Sage figure of '+fmtD(e.expected.sageAt)); return false; });
+  if(moved.length){ alert('STOP - '+moved.length+' count(s) left out of this file because Sage has moved since the figure they were judged against:\n\n'+moved.join('\n')+'\n\nPaste today\'s Sage fabric stock and ask for a recount of these.'); }
   var todo=ticked.filter(function(e){ return neg ? e.diff<0 : e.diff>0; }), zero=ticked.filter(function(e){ return e.diff===0; });
   if(!todo.length){ alert(zero.length ? 'Nothing to '+(neg?'write off':'add')+' - '+zero.length+' ticked count(s) match and will be closed.' : 'Tick the counts that are right to '+(neg?'write off':'add to Sage')+' first.'); if(!zero.length) return; }
   var date=ukDate(d2s(now())), fname=stFileName(kind), rows;
@@ -5987,7 +6007,8 @@ function stCutHtml(can){
     +recent.map(function(e){ return '<tr><td>'+esc(fmtD(e.day))+'</td><td><span style="font-family:monospace;font-size:11px">'+esc(e.code)+'</span></td><td class="fab-num">'+(e.expected&&e.expected.toHand!=null?fabM(e.expected.toHand,1):'&mdash;')+'</td><td class="fab-num">'+fabM(e.counted,1)+'</td><td class="fab-num">'+stDiffHtml(e)+'</td><td>'+stStatusHtml(e)+'</td></tr>'; }).join('')+'</tbody></table></div>';
   return h;
 }
-function stDiffHtml(e){ if(e.diff==null) return '<span class="sm-sub">no Sage figure</span>'; if(e.diff===0) return '<span class="sm-tag ok">matches</span>'; return '<span style="color:'+(e.diff<0?'#b91c1c':'#1d4ed8')+';font-weight:700">'+(e.diff>0?'+':'')+fabM(e.diff,1)+'</span>'; }
+function stDiffHtml(e){ var w=e.sageStale ? ' <span class="sm-tag warn" title="counted against a Sage figure pasted on '+esc(fmtD(e.expected&&e.expected.sageAt))+', not the day of the count">old Sage figure</span>' : '';
+  if(e.diff==null) return '<span class="sm-sub">no Sage figure</span>'; if(e.diff===0) return '<span class="sm-tag ok">matches</span>'+w; return '<span style="color:'+(e.diff<0?'#b91c1c':'#1d4ed8')+';font-weight:700">'+(e.diff>0?'+':'')+fabM(e.diff,1)+'</span>'+w; }
 function stStatusHtml(e){ if(e.recountAt) return '<span class="sm-tag warn">recount asked</span>'; if(e.closedAt) return '<span class="sm-tag ok">'+({writeoff:'written off', addstock:'added to Sage', matched:'matched'}[e.closedHow]||'closed')+'</span>'+(e.exportFile?'<div class="sm-sub">'+esc(e.exportFile)+'</div>':''); return '<span class="sm-tag">with the PM</span>'; }
 // ── the PM's view, on the Cutting review tab ──
 function stRevHtml(){
