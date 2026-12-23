@@ -164,7 +164,7 @@ stk AS (
   GROUP BY si.Code
 ),
 miss AS (
-  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL AND NOT (TakeDate > ExportedAt) GROUP BY StockCode
+  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL AND (TakeDate IS NULL OR TakeDate <= ExportedAt) GROUP BY StockCode
 )
 SELECT * FROM (
   /* 0 - app totals per fabric */
@@ -260,8 +260,8 @@ SELECT * FROM (
   SELECT 7, 'FILE SUMMARY', NULL, NULL, MAX(m.ActDate),
          SUM(m.Qty), SUM(CASE WHEN m.TranID IS NOT NULL THEN m.Qty END), NULL, NULL,
          CAST(COUNT(*) AS nvarchar(10)) + ' lines | ' + CAST(SUM(CASE WHEN m.TranID IS NOT NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' in Sage | '
-           + CAST(SUM(CASE WHEN m.TranID IS NULL AND NOT (m.TakeDate > m.ExportedAt) THEN 1 ELSE 0 END) AS nvarchar(10)) + ' MISSING = '
-           + CAST(SUM(CASE WHEN m.TranID IS NULL AND NOT (m.TakeDate > m.ExportedAt) THEN m.Qty ELSE 0 END) AS nvarchar(20)) + ' m'
+           + CAST(SUM(CASE WHEN m.TranID IS NULL AND (m.TakeDate IS NULL OR m.TakeDate <= m.ExportedAt) THEN 1 ELSE 0 END) AS nvarchar(10)) + ' MISSING = '
+           + CAST(SUM(CASE WHEN m.TranID IS NULL AND (m.TakeDate IS NULL OR m.TakeDate <= m.ExportedAt) THEN m.Qty ELSE 0 END) AS nvarchar(20)) + ' m'
            + CASE WHEN SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate > m.ExportedAt THEN 1 ELSE 0 END) > 0
                   THEN ' | ' + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate > m.ExportedAt THEN 1 ELSE 0 END) AS nvarchar(10)) + ' absorbed by a stock take (do not post)' ELSE '' END,
          m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
@@ -273,7 +273,7 @@ SELECT * FROM (
   /* 8 - every stock take since @from, all fabrics */
   SELECT 8, 'STOCK TAKE', x.StockCode, NULL, x.TakeDate,
          NULL, x.TakeQty, NULL, x.TakeType,
-         x.TakeRef + ' - ' + CASE WHEN x.TakeType = 5 THEN 'written off' ELSE 'added' END + ' | app lines dated before it are already counted',
+         x.TakeRef + ' - ' + CASE WHEN x.TakeType = 5 THEN 'written off' ELSE 'added' END + ' | app lines exported before it are already counted',
          NULL, NULL, NULL, x.TakeUser, x.TakeID,
          ROW_NUMBER() OVER (ORDER BY x.TakeDate DESC, x.StockCode)
   FROM stake x WHERE x.TakeDate >= @from
