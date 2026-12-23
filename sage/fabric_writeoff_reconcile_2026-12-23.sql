@@ -1,10 +1,10 @@
 /* =========================================================================
-   fabric_writeoff_reconcile_2026-12-22.sql  -  DID EVERY WRITE-OFF FILE POST?
+   fabric_writeoff_reconcile_2026-12-23.sql  -  DID EVERY WRITE-OFF FILE POST?
    -------------------------------------------------------------------------
    Server TIB-SQL-002, database S200_LIVE. Read-only. ONE result set, so it
    drops straight into SQL 1.xlsx (Power Query reads only the first set).
 
-   Generated 2026-12-22 by tools/build-fabric-reconcile.py from data.json.
+   Generated 2026-12-23 by tools/build-fabric-reconcile.py from data.json.
    Monthly fabric check (Luke, 22 Dec 2026): the Data Exchange routine can
    take a file and post nothing, or post one twice, so once a month set
    EVERY fabric write-off line the Production Plan app has exported since
@@ -42,14 +42,30 @@
      3 MISSING        - every app export line (all fabrics) with NO Sage
                         'Cutting' row for that WO + code = file taken, nothing
                         posted. Grouped by file in the ExportFile column, so
-                        the failing period shows at once. These need posting.
+                        the failing period shows at once. These need posting -
+                        EXCEPT the rows marked ABSORBED BY STOCK TAKE: the
+                        planner's stock take on that fabric came AFTER the
+                        line was exported, so it took the line as already in
+                        Sage and set Sage to the shelf without it. The count
+                        has it; posting it again doubles it (CO5003DEN, 23 Dec
+                        2026). Those rows are left out of the MISSING totals in
+                        Sections 0 and 7. A line exported AFTER the count still
+                        has to post (the count left it in Sage on purpose).
+                        Same-day cases are flagged to check by hand.
      4 QTY DIFFERENT  - Sage has the WO + code but a different quantity.
-     5 DOUBLE         - WO + code written off more than once in Sage.
+     5 DOUBLE         - WO + code written off more than once in Sage. Verdict
+                        says REVERSED when an add-stock with a 'Cut rev' /
+                        'CutWO-' / 'CutRev' reference for that WO exists, so
+                        only the rows still needing an add-stock say so.
      6 SAGE ONLY      - 'Cutting' rows in Sage with no app export line
                         (hand-keyed, or from the cutting-sheet period).
      7 FILE SUMMARY   - per export file: lines in file, lines found in Sage,
                         lines missing, metres missing. Files with Missing > 0
                         are the ones the routine dropped.
+     8 STOCK TAKES    - every stock-take movement in Sage since @from, all
+                        fabrics (add-stock or write-off with a 'Stock Take' /
+                        'ST ...' reference), so the counts that reset a
+                        fabric are on the sheet next to the lines they absorb.
 
    How to fix: Section 3 rows for a file that never posted -> re-save that
    file (or a fresh CSV of those rows: StockCode, HOME, '', Qty, Cutting,
@@ -613,7 +629,6 @@ INSERT INTO #app (StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) VALUES
   ('PC2003ECO','WO-1569','2026-10-19',0.39,'Fabric_WriteOff_2026-10-19_1331.csv','2026-10-19'),
   ('PC2003ECO','S-OH116786-Pt1','2026-10-20',7.9,'Fabric_WriteOff_2026-10-20_1355.csv','2026-10-20'),
   ('CO5001ECO','S-OH116998-Pt1','2026-10-20',67.66,'Fabric_WriteOff_2026-10-20_1355.csv','2026-10-20'),
-  ('CO5222','S-OH117087-Pt2','2026-10-20',0.1,'Fabric_WriteOff_2026-10-20_1519.csv','2026-10-20'),
   ('CO5222ECO','S-OH117087-Pt2','2026-10-20',1.03,'Fabric_WriteOff_2026-10-20_1519.csv','2026-10-20'),
   ('CO5001ECO','S-TIB872032-Pt1','2026-10-20',10.3,'Fabric_WriteOff_2026-10-20_0837.csv','2026-10-20'),
   ('PC2064ECO','S-TIB872521-Pt1','2026-10-20',3.45,'Fabric_WriteOff_2026-10-20_0837.csv','2026-10-20'),
@@ -967,9 +982,9 @@ INSERT INTO #app (StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) VALUES
   ('CO5003DEN','S-OH117134-Pt1','2026-11-11',34.0,'Fabric_WriteOff_2026-11-11_1138.csv','2026-11-11'),
   ('CO5003ECO','S-OH117134-Pt1','2026-11-11',8.5,'Fabric_WriteOff_2026-11-11_1138.csv','2026-11-11'),
   ('CO5014DEN','S-TIB873848-Pt1','2026-11-11',33.0,'Fabric_WriteOff_2026-11-11_1601.csv','2026-11-11'),
-  ('PC2003ECO','S-TIB874042-Pt1','2026-11-11',1.33,'Fabric_WriteOff_2026-11-11_1601.csv','2026-11-11');
+  ('PC2003ECO','S-TIB874042-Pt1','2026-11-11',1.33,'Fabric_WriteOff_2026-11-11_1601.csv','2026-11-11'),
+  ('CO5003DEN','WO-1548','2026-11-11',21.2,'Fabric_WriteOff_2026-11-11_1601.csv','2026-11-11');
 INSERT INTO #app (StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) VALUES
-  ('CO5003DEN','WO-1548','2026-11-11',21.2,'Fabric_WriteOff_2026-11-11_1601.csv','2026-11-11'),
   ('PC2026','WO-1600','2026-11-11',34.6,'Fabric_WriteOff_2026-11-11_1601.csv','2026-11-11'),
   ('MESH2290901','WO-1740','2026-11-11',0.66,'Fabric_WriteOff_2026-11-11_1138.csv','2026-11-11'),
   ('PC14001','WO-1740','2026-11-11',7.08,'Fabric_WriteOff_2026-11-11_1138.csv','2026-11-11'),
@@ -1161,9 +1176,7 @@ INSERT INTO #app (StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) VALUES
   ('CO4001NH3','WO-1944','2026-11-19',1.44,'Fabric_WriteOff_2026-11-19_1327.csv','2026-11-19'),
   ('MESH2290901','WO-1944','2026-11-19',0.04,'Fabric_WriteOff_2026-11-19_1327.csv','2026-11-19'),
   ('PC2064ECO','S-OH117465-Pt1','2026-11-20',25.5,'Fabric_WriteOff_2026-11-20_1248.csv','2026-11-20'),
-  ('CO5003','S-OH117474-Pt2','2026-11-20',3.9,'Fabric_WriteOff_2026-11-20_1248.csv','2026-11-20'),
   ('PC9068','S-OH117474-Pt2','2026-11-20',7.95,'Fabric_WriteOff_2026-11-20_1248.csv','2026-11-20'),
-  ('CO5003','S-OH117474-Pt3','2026-11-20',3.9,'Fabric_WriteOff_2026-11-20_1248.csv','2026-11-20'),
   ('PC9068','S-OH117474-Pt3','2026-11-20',7.95,'Fabric_WriteOff_2026-11-20_1248.csv','2026-11-20'),
   ('MESHPW31407','WO-1523','2026-11-20',0.24,'Fabric_WriteOff_2026-11-20_1248.csv','2026-11-20'),
   ('PC2X13307','WO-1523','2026-11-20',0.56,'Fabric_WriteOff_2026-11-20_1248.csv','2026-11-20'),
@@ -1283,7 +1296,6 @@ INSERT INTO #app (StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) VALUES
   ('PC14001','WO-1990','2026-11-26',2.18,'Fabric_WriteOff_2026-11-26_1315.csv','2026-11-26'),
   ('PC2003ECO','WO-2016','2026-11-26',19.58,'Fabric_WriteOff_2026-11-26_1315.csv','2026-11-26'),
   ('PC2064ECO','WO-2024','2026-11-26',38.8,'Fabric_WriteOff_2026-11-26_1557.csv','2026-11-26'),
-  ('CO7003','WO-2027','2026-11-26',7.84,'Fabric_WriteOff_2026-11-26_1557.csv','2026-11-26'),
   ('MESH2290901','WO-2031','2026-11-26',0.52,'Fabric_WriteOff_2026-11-26_1315.csv','2026-11-26'),
   ('PC14001','WO-2031','2026-11-26',2.01,'Fabric_WriteOff_2026-11-26_1315.csv','2026-11-26'),
   ('PC2001ECO','WO-1887','2026-11-27',3.14,'Fabric_WriteOff_2026-11-30_1222.csv','2026-11-30'),
@@ -1510,7 +1522,6 @@ INSERT INTO #app (StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) VALUES
   ('CO5001ECO','WO-2267','2026-12-09',26.37,'Fabric_WriteOff_2026-12-09_1654.csv','2026-12-09'),
   ('MESH2290901','S-OH118344-Pt2','2026-12-10',0.44,'Fabric_WriteOff_2026-12-10_1513.csv','2026-12-10'),
   ('PC14001','S-OH118344-Pt2','2026-12-10',6.84,'Fabric_WriteOff_2026-12-10_1513.csv','2026-12-10'),
-  ('PC2003ECO','S-TIB877144-Pt2','2026-12-10',1449.0,'Fabric_WriteOff_2026-12-10_1409.csv','2026-12-10'),
   ('PC4003ELAST','WO-1635','2026-12-10',3.63,'Fabric_WriteOff_2026-12-10_1149.csv','2026-12-10'),
   ('PCFLEXI03','WO-1950','2026-12-10',22.9,'Fabric_WriteOff_2026-12-10_1149.csv','2026-12-10'),
   ('PC2003ECO','WO-1958','2026-12-10',35.6,'Fabric_WriteOff_2026-12-10_1149.csv','2026-12-10'),
@@ -1732,42 +1743,96 @@ INSERT INTO #app (StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) VALUES
   ('PC2003ECO','WO-2465','2026-12-21',6.12,'Fabric_WriteOff_2026-12-21_1119.csv','2026-12-21'),
   ('CO4001NH3','WO-2468','2026-12-21',3.12,'Fabric_WriteOff_2026-12-21_1119.csv','2026-12-21'),
   ('MESH2290901','WO-2468','2026-12-21',0.08,'Fabric_WriteOff_2026-12-21_1119.csv','2026-12-21'),
-  ('PC2003ECO','WO-2477','2026-12-21',5.34,'Fabric_WriteOff_2026-12-21_1447.csv','2026-12-21');
+  ('PC2003ECO','WO-2477','2026-12-21',5.34,'Fabric_WriteOff_2026-12-21_1447.csv','2026-12-21'),
+  ('MESH2290901','WO-2085','2026-12-22',1.08,'Fabric_WriteOff_2026-12-22_1537.csv','2026-12-22'),
+  ('PC14001','WO-2085','2026-12-22',14.22,'Fabric_WriteOff_2026-12-22_1537.csv','2026-12-22'),
+  ('CO5222ECO','WO-2114','2026-12-22',16.95,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO5173ECO','WO-2184','2026-12-22',20.87,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('MESH2290901','WO-2188','2026-12-22',0.4,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC14001','WO-2188','2026-12-22',13.2,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC2003ECO','WO-2193','2026-12-22',25.0,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC2003ECO','WO-2215','2026-12-22',16.8,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO5TEXAS912','WO-2294','2026-12-22',16.4,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('MESH2290901','WO-2301','2026-12-22',1.32,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC14001','WO-2301','2026-12-22',18.36,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC2001ECO','WO-2311','2026-12-22',3.63,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO5173ECO','WO-2328','2026-12-22',20.88,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO5173ECO','WO-2329','2026-12-22',20.87,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO5173ECO','WO-2330','2026-12-22',20.88,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO6030','WO-2334','2026-12-22',20.5,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO6030','WO-2335','2026-12-22',20.5,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO4001NH3','WO-2379','2026-12-22',1.56,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('MESH2290901','WO-2379','2026-12-22',0.04,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('CO4001NH3','WO-2387','2026-12-22',2.67,'Fabric_WriteOff_2026-12-22_1537.csv','2026-12-22'),
+  ('MESH2290901','WO-2387','2026-12-22',0.64,'Fabric_WriteOff_2026-12-22_1537.csv','2026-12-22'),
+  ('PC2003ECO','WO-2467','2026-12-22',1.19,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('MESH2290901','WO-2472','2026-12-22',0.55,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC14001','WO-2472','2026-12-22',7.25,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC14001','WO-2473','2026-12-22',10.85,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('MESH2290901','WO-2475','2026-12-22',0.28,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC14001','WO-2475','2026-12-22',9.24,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC2001ECO','WO-2479','2026-12-22',1.29,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC2001ECO','WO-2485','2026-12-22',3.87,'Fabric_WriteOff_2026-12-22_1510.csv','2026-12-22'),
+  ('PC2015ECO','S-OH118597-Pt1','2026-12-23',18.7,'Fabric_WriteOff_2026-12-23_1609.csv','2026-12-23'),
+  ('CO4001NH3','WO-1756','2026-12-23',3.42,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('MESH2290901','WO-1756','2026-12-23',0.08,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('CO4001NH3','WO-1851','2026-12-23',7.8,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('MESH2290901','WO-1851','2026-12-23',0.2,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('CO5TEXAS912','WO-2211','2026-12-23',24.6,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC2X13306','WO-2216','2026-12-23',12.6,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC2003ECO','WO-2229','2026-12-23',17.8,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('MESH2290903','WO-2269','2026-12-23',3.0,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC2003ECO','WO-2269','2026-12-23',7.1,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC2003ECO','WO-2324','2026-12-23',7.65,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC2003ECO','WO-2339','2026-12-23',7.25,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('MESHPW31424','WO-2352','2026-12-23',0.72,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC2024','WO-2352','2026-12-23',1.6,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC2003ECO','WO-2357','2026-12-23',17.8,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC2015ECO','WO-2408','2026-12-23',18.7,'Fabric_WriteOff_2026-12-23_1609.csv','2026-12-23'),
+  ('PC2015ECO','WO-2409','2026-12-23',18.71,'Fabric_WriteOff_2026-12-23_1609.csv','2026-12-23'),
+  ('PC2015ECO','WO-2410','2026-12-23',18.7,'Fabric_WriteOff_2026-12-23_1609.csv','2026-12-23'),
+  ('CO5003DEN','WO-2427','2026-12-23',2.65,'Fabric_WriteOff_2026-12-23_1609.csv','2026-12-23'),
+  ('PC2003ECO','WO-2460','2026-12-23',13.9,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('CO5003DEN','WO-2474','2026-12-23',2.63,'Fabric_WriteOff_2026-12-23_1609.csv','2026-12-23'),
+  ('PC2001ECO','WO-2480','2026-12-23',14.53,'Fabric_WriteOff_2026-12-23_1609.csv','2026-12-23'),
+  ('PC2015ECO','WO-2488','2026-12-23',48.5,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('MESH2290901','WO-2522','2026-12-23',0.12,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC14001','WO-2522','2026-12-23',5.28,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('MESH2290901','WO-2529','2026-12-23',1.1,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23'),
+  ('PC14001','WO-2529','2026-12-23',12.9,'Fabric_WriteOff_2026-12-23_1456.csv','2026-12-23');
 
 INSERT INTO #pend (StockCode, CutNotCompleted, CompletedNotExported) VALUES
   ('CMP-WEB-PU-25-01',2.0,0),
   ('CMP-WEB-PU-25-06',4.0,0),
   ('CMP-WEB-PU-25-11',2.0,0),
   ('CMP-WEB-PU-25-14',4.0,0),
-  ('CO4001NH3',139.95,1.56),
-  ('CO5001ECO',291.75,0),
-  ('CO5003DEN',21.79,0),
+  ('CO2218940/66',48.0,0),
+  ('CO4001NH3',118.57,0),
+  ('CO5001ECO',294.77,0),
+  ('CO5003DEN',16.51,0),
+  ('CO5003ECO',2.26,0),
   ('CO5015ECO',60.2,0),
   ('CO5083ECO',30.0,0),
   ('CO5153ECO',3.0,0),
-  ('CO5173ECO',0,83.5),
-  ('CO5222ECO',2.4,16.95),
+  ('CO5222ECO',2.4,0),
   ('CO5224DEN',17.76,0),
   ('CO5241ECO',185.68,0),
   ('CO5364ECO',55.06,0),
-  ('CO5TEXAS912',24.6,16.4),
-  ('CO6030',82.0,20.5),
+  ('CO6030',82.0,0),
   ('LEATHERHIDE',0.5,0),
-  ('MESH2290901',10.53,0),
-  ('MESH2290903',3.0,0),
+  ('MESH2290901',11.74,0),
   ('MESHPW31401',4.8,0),
   ('MESHPW31415',3.0,0),
   ('MESHPW314286',3.0,0),
-  ('PC14001',176.76,18.36),
-  ('PC2001ECO',314.48,8.79),
-  ('PC2003ECO',356.27,41.8),
-  ('PC2015ECO',261.87,0),
+  ('PC14001',169.38,0),
+  ('PC2001ECO',330.48,0),
+  ('PC2003ECO',499.25,0),
+  ('PC2015ECO',187.06,0),
   ('PC2064ECO',288.1,0),
   ('PC2082ECO',16.8,0),
   ('PC2083ECO',121.72,0),
-  ('PC2X13306',25.2,0),
   ('PC6015',27.83,0),
-  ('PCFLEXI03',33.62,0),
+  ('PCFLEXI03',160.95,0),
   ('POPLAZA03',36.48,0),
   ('PVC600D03',25.8,0);
 
@@ -1785,10 +1850,38 @@ INSERT INTO #pend (StockCode, CutNotCompleted, CompletedNotExported) VALUES
   WHERE h.TransactionDate >= '2026-06-01'
     AND LTRIM(RTRIM(h.Reference)) = 'Cutting'
 ),
+rev AS (
+  -- add-stocks that put a double back: refs 'CutWO-1593', 'Cut rev WO-1789',
+  -- 'CutRev S-TIB877144P2', 'Cut rev S-OH117474P2' (Pt collapsed to P: 20-char limit)
+  SELECT si.Code COLLATE DATABASE_DEFAULT AS StockCode,
+         LTRIM(RTRIM(h.Reference)) COLLATE DATABASE_DEFAULT AS Ref, CAST(h.TransactionDate AS date) AS RevDate, h.Quantity AS RevQty
+  FROM dbo.TransactionHistory h
+  JOIN dbo.StockItem si ON si.ItemID = h.ItemID
+  WHERE h.TransactionDate >= '2026-06-01'
+    AND (h.Reference LIKE 'Cut rev%' OR h.Reference LIKE 'CutRev%' OR h.Reference LIKE 'CutWO-%' OR h.Reference LIKE 'Cutting reversal%')
+),
+stake AS (
+  -- stock takes: the planner's StockTake_AddStock / StockTake_WriteOff files
+  -- ('Stock Take', 'Stock Take <note>', 'ST <note>') and hand corrections
+  -- keyed with the same words. A count sets Sage to the shelf, so cloth cut
+  -- before it is already taken off by the count.
+  SELECT si.Code COLLATE DATABASE_DEFAULT AS StockCode,
+         CAST(h.TransactionDate AS date) AS TakeDate, h.Quantity AS TakeQty, h.TransactionTypeID AS TakeType,
+         LTRIM(RTRIM(h.Reference)) COLLATE DATABASE_DEFAULT AS TakeRef, h.UserName AS TakeUser, h.TransactionHistoryID AS TakeID
+  FROM dbo.TransactionHistory h
+  JOIN dbo.StockItem si ON si.ItemID = h.ItemID
+  WHERE h.TransactionDate >= '2026-06-01'
+    AND h.TransactionTypeID IN (0,3,5,10)
+    AND (h.Reference LIKE 'Stock Take%' OR h.Reference LIKE 'Stock take%' OR h.Reference LIKE 'Stocktake%' OR h.Reference LIKE 'ST %' OR h.Reference LIKE '%stock take%')
+),
 matched AS (
-  SELECT a.*, s.TranDate, s.Qty AS SageQty, s.Times, s.TranID
+  SELECT a.*, s.TranDate, s.Qty AS SageQty, s.Times, s.TranID,
+         t.TakeDate, t.TakeRef, t.TakeQty, t.TakeType
   FROM #app a
   LEFT JOIN sage s ON s.StockCode = a.StockCode AND s.WO = a.WO
+  OUTER APPLY (SELECT TOP 1 x.TakeDate, x.TakeRef, x.TakeQty, x.TakeType
+               FROM stake x WHERE x.StockCode = a.StockCode AND x.TakeDate >= a.ExportedAt
+               ORDER BY x.TakeDate DESC, x.TakeID DESC) t
 ),
 item AS (
   SELECT si.ItemID, si.Code, si.Name, si.StandardCost
@@ -1820,7 +1913,7 @@ stk AS (
   GROUP BY si.Code
 ),
 miss AS (
-  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL GROUP BY StockCode
+  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL AND NOT (TakeDate > ExportedAt) GROUP BY StockCode
 )
 SELECT * FROM (
   /* 0 - app totals per fabric */
@@ -1872,10 +1965,15 @@ SELECT * FROM (
   WHERE h.TransactionDate >= @from
   UNION ALL
   /* 3 - app export lines with no Sage row at all */
-  SELECT 3, 'MISSING IN SAGE - post it', m.StockCode, m.WO, m.ActDate,
+  SELECT 3, CASE WHEN m.TakeDate IS NULL THEN 'MISSING IN SAGE - post it'
+                 WHEN m.TakeDate > m.ExportedAt THEN 'ABSORBED BY STOCK TAKE - do not post'
+                 ELSE 'STOCK TAKE SAME DAY - check which came first' END, m.StockCode, m.WO, m.ActDate,
          m.Qty, NULL, NULL, NULL,
-         'file taken, nothing posted', m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
-         ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile, m.StockCode, m.WO)
+         CASE WHEN m.TakeDate IS NULL THEN 'file taken, nothing posted'
+              WHEN m.TakeDate > m.ExportedAt THEN 'file taken, nothing posted, but the stock take of ' + CONVERT(nvarchar(10), m.TakeDate, 103) + ' (' + m.TakeRef + ', ' + CAST(m.TakeQty AS nvarchar(20)) + ' m ' + CASE WHEN m.TakeType = 5 THEN 'off' ELSE 'on' END + ') came after this export and took the line as already in Sage - the count has it, posting it again doubles it'
+              ELSE 'file taken, nothing posted; a stock take (' + m.TakeRef + ', ' + CAST(m.TakeQty AS nvarchar(20)) + ' m) posted the same day as the export. Counted AFTER the export = absorbed, do not post; counted BEFORE = post it' END,
+         m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
+         CASE WHEN m.TakeDate IS NULL THEN 0 WHEN m.TakeDate > m.ExportedAt THEN 2000000 ELSE 1000000 END + ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile, m.StockCode, m.WO)
   FROM matched m WHERE m.TranID IS NULL
   UNION ALL
   /* 4 - in Sage but a different quantity */
@@ -1889,9 +1987,15 @@ SELECT * FROM (
   /* 5 - written off more than once */
   SELECT 5, 'DOUBLE IN SAGE - ' + CAST(s.Times AS nvarchar(5)) + ' times', s.StockCode, s.WO, s.TranDate,
          a.Qty, s.Qty, NULL, s.TypeID,
-         'needs an add-stock to put the extra back', a.ExportFile, a.ExportedAt, s.WarehouseName, s.UserName, s.TranID,
-         ROW_NUMBER() OVER (ORDER BY s.StockCode, s.WO, s.TranDate)
+         CASE WHEN rv.RevDate IS NOT NULL THEN 'REVERSED ' + CONVERT(nvarchar(10), rv.RevDate, 103) + ' (' + rv.Ref + ', ' + CAST(rv.RevQty AS nvarchar(20)) + ' m back) - nothing to do'
+              ELSE 'needs an add-stock to put the extra back' END,
+         a.ExportFile, a.ExportedAt, s.WarehouseName, s.UserName, s.TranID,
+         ROW_NUMBER() OVER (ORDER BY CASE WHEN rv.RevDate IS NULL THEN 0 ELSE 1 END, s.StockCode, s.WO, s.TranDate)
   FROM sage s LEFT JOIN #app a ON a.StockCode = s.StockCode AND a.WO = s.WO
+  OUTER APPLY (SELECT TOP 1 r.Ref, r.RevDate, r.RevQty FROM rev r
+               WHERE r.StockCode = s.StockCode
+                 AND (r.Ref LIKE '%' + s.WO OR r.Ref LIKE '%' + REPLACE(s.WO, '-Pt', 'P') OR REPLACE(r.Ref, 'CutWO-', 'WO-') = s.WO)
+               ORDER BY r.RevDate DESC) rv
   WHERE s.Times > 1
   UNION ALL
   /* 6 - Sage 'Cutting' rows with no app line */
@@ -1905,12 +2009,22 @@ SELECT * FROM (
   SELECT 7, 'FILE SUMMARY', NULL, NULL, MAX(m.ActDate),
          SUM(m.Qty), SUM(CASE WHEN m.TranID IS NOT NULL THEN m.Qty END), NULL, NULL,
          CAST(COUNT(*) AS nvarchar(10)) + ' lines | ' + CAST(SUM(CASE WHEN m.TranID IS NOT NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' in Sage | '
-           + CAST(SUM(CASE WHEN m.TranID IS NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' MISSING = '
-           + CAST(SUM(CASE WHEN m.TranID IS NULL THEN m.Qty ELSE 0 END) AS nvarchar(20)) + ' m',
+           + CAST(SUM(CASE WHEN m.TranID IS NULL AND NOT (m.TakeDate > m.ExportedAt) THEN 1 ELSE 0 END) AS nvarchar(10)) + ' MISSING = '
+           + CAST(SUM(CASE WHEN m.TranID IS NULL AND NOT (m.TakeDate > m.ExportedAt) THEN m.Qty ELSE 0 END) AS nvarchar(20)) + ' m'
+           + CASE WHEN SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate > m.ExportedAt THEN 1 ELSE 0 END) > 0
+                  THEN ' | ' + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate > m.ExportedAt THEN 1 ELSE 0 END) AS nvarchar(10)) + ' absorbed by a stock take (do not post)' ELSE '' END,
          m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
          ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile)
-  FROM (SELECT StockCode, WO, ActDate, Qty, ExportFile, ExportedAt, MAX(TranID) AS TranID
+  FROM (SELECT StockCode, WO, ActDate, Qty, ExportFile, ExportedAt, MAX(TranID) AS TranID, MAX(TakeDate) AS TakeDate
         FROM matched GROUP BY StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) m
   GROUP BY m.ExportFile, m.ExportedAt
+  UNION ALL
+  /* 8 - every stock take since @from, all fabrics */
+  SELECT 8, 'STOCK TAKE', x.StockCode, NULL, x.TakeDate,
+         NULL, x.TakeQty, NULL, x.TakeType,
+         x.TakeRef + ' - ' + CASE WHEN x.TakeType = 5 THEN 'written off' ELSE 'added' END + ' | app lines dated before it are already counted',
+         NULL, NULL, NULL, x.TakeUser, x.TakeID,
+         ROW_NUMBER() OVER (ORDER BY x.TakeDate DESC, x.StockCode)
+  FROM stake x WHERE x.TakeDate >= @from
 ) u
 ORDER BY u.Section, u.SortKey, u.StockCode, u.WO;

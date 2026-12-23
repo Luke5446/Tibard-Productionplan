@@ -776,6 +776,14 @@ works orders are not cut, so they are not asked. The **Cutting review** tab
 is now the **Stock take review** tab: the stock take counts, with the old
 cutting list underneath only while an older works order still lacks data.
 
+**The Sage figure must be today's (23 Dec 2026).** A count is judged against
+Sage's stock as last pasted on the Fabric tab, less the cloth cut since. If
+the paste is from an earlier day the count asks before going on and the
+review list marks it "old Sage figure"; if a cutting file for that fabric went
+to Sage after the paste, the PM's export leaves the count out and says so:
+paste today's Sage stock and ask for a recount. Otherwise the adjustment
+would be out by whatever posted in between (CO5003DEN, Dec 2026).
+
 Same day, the lay plan: `OHCJSMCHESHIRE6201L` on marker OH2311 (165 cm + 3 cm
 per lay, 1 per lay, 1.68 m) with the white mesh on OH2350 at 6 per lay (cut
 all 6, hold any not used on the order on the shelf), and `OHCJSMOXFORD4015`
