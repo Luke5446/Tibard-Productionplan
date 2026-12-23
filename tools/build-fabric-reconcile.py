@@ -15,7 +15,7 @@ import json, math, re, sys, os, datetime, urllib.request, collections
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CUTLOG_URL = 'https://raw.githubusercontent.com/Luke5446/Tibard-Cutlog/main/cutlog.json'
-HIDE_CODES = {'LEATHERHIDE'}; HIDE_STEP = 0.5   # mirrors the app
+HIDE_CODES = {'LEATHERHIDE'}; HIDE_STEP = 0.5; HIDE_POOL_SINCE = '2026-12-23'   # mirrors the app
 
 def sageref(r):
     r = re.sub(r'\s+', ' ', r or '').strip()
@@ -44,13 +44,23 @@ def main():
             a['m'] += m
         add(f.get('code'), metres(f))
         for x in f.get('extras') or []: add(x.get('code'), metres(x))
+        # leather (23 Dec 2026): a record's file carries the running total's half
+        # hides (hideFile), not the line's own fraction; a record with no mark
+        # put no leather row in its file. Files before the count of 23 Dec 2026
+        # carried the old half-a-hide-per-order figure.
+        for k, q in (c.get('hideFile') or {}).items():
+            a = agg.setdefault((c['ref'], k, c['completed']), {'m': 0, 'file': c['fabricExportFile'], 'exp': c['fabricExportedAt']}); a['hide'] = q
     # lines settled another way (e.g. a shelf count after a failed file): dropped so they stop showing as missing
     settled_path = os.path.join(HERE, 'fabric-reconcile-settled.json')
     settled = {(x['code'], x['wo']) for x in json.load(open(settled_path))} if os.path.exists(settled_path) else set()
     rows = []
     for (ref, code, date), a in agg.items():
         if (code, sageref(ref)) in settled: continue
-        q = math.ceil(a['m'] / HIDE_STEP - 1e-9) * HIDE_STEP if code.upper() in HIDE_CODES else round(a['m'] * 100) / 100
+        if code.upper() in HIDE_CODES:
+            if 'hide' in a: q = a['hide']
+            elif a['exp'] < HIDE_POOL_SINCE: q = math.ceil(a['m'] / HIDE_STEP - 1e-9) * HIDE_STEP
+            else: continue
+        else: q = round(a['m'] * 100) / 100
         rows.append((code, sageref(ref), date, q, a['file'], a['exp']))
     rows.sort(key=lambda r: (r[2], r[1], r[0]))
     esc = lambda s: s.replace("'", "''")

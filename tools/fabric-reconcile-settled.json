@@ -208,5 +208,11 @@
   "wo": "S-TIB877144-Pt2",
   "qty": 1449,
   "why": "slipped decimal (14.49 typed as 1449); Sage put right by add-stock CutRev S-TIB877144P2 on 22 Dec 2026"
+  },
+  {
+  "code": "LEATHERHIDE",
+  "wo": "WO-2521",
+  "qty": 0.5,
+  "why": "file rejected; superseded by the leather count of 23 Dec 2026 (3 on the shelf, Sage put back to 3)"
  }
 ]
