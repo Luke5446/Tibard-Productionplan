@@ -831,7 +831,11 @@ the 3 Dec file posted twice). Once a month:
 2. Paste `sage/fabric_writeoff_reconcile_<date>.sql` into SQL 1.xlsx.
 3. Read Section 7 (per file: lines in Sage / MISSING), Section 3 (lines to
    post again), Section 5 (doubles to reverse with an add-stock), Section 4
-   (quantity differs). Section 0 gives each fabric's app total next to its
+   (quantity differs). A Section 3 row marked **ABSORBED BY STOCK TAKE** is
+   not posted again: a stock take on that fabric after the line's date set
+   Sage to the shelf, and the cloth was already cut, so the count has taken
+   it (CO5003DEN, 23 Dec 2026: two such lines re-posted doubled 49 m).
+   Section 8 lists every stock take since `@from`. Section 0 gives each fabric's app total next to its
    Sage total, with metres cut on live works orders (not yet written off,
    correct) and completed lines still waiting on the Fabric tab.
 4. Change `@code` for Sections 1–2 (stock now + movements with running

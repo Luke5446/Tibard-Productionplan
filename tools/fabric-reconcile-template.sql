@@ -42,7 +42,13 @@
      3 MISSING        - every app export line (all fabrics) with NO Sage
                         'Cutting' row for that WO + code = file taken, nothing
                         posted. Grouped by file in the ExportFile column, so
-                        the failing period shows at once. These need posting.
+                        the failing period shows at once. These need posting -
+                        EXCEPT the rows marked ABSORBED BY STOCK TAKE: a stock
+                        take on that fabric AFTER the line's date set Sage to
+                        the shelf, and the cloth was already off the shelf, so
+                        the count has taken it. Posting it again doubles it
+                        (CO5003DEN, 23 Dec 2026). Those rows are left out of
+                        the MISSING totals in Sections 0 and 7.
      4 QTY DIFFERENT  - Sage has the WO + code but a different quantity.
      5 DOUBLE         - WO + code written off more than once in Sage. Verdict
                         says REVERSED when an add-stock with a 'Cut rev' /
@@ -53,6 +59,10 @@
      7 FILE SUMMARY   - per export file: lines in file, lines found in Sage,
                         lines missing, metres missing. Files with Missing > 0
                         are the ones the routine dropped.
+     8 STOCK TAKES    - every stock-take movement in Sage since @from, all
+                        fabrics (add-stock or write-off with a 'Stock Take' /
+                        'ST ...' reference), so the counts that reset a
+                        fabric are on the sheet next to the lines they absorb.
 
    How to fix: Section 3 rows for a file that never posted -> re-save that
    file (or a fresh CSV of those rows: StockCode, HOME, '', Qty, Cutting,
@@ -98,10 +108,28 @@ rev AS (
   WHERE h.TransactionDate >= '2026-06-01'
     AND (h.Reference LIKE 'Cut rev%' OR h.Reference LIKE 'CutRev%' OR h.Reference LIKE 'CutWO-%' OR h.Reference LIKE 'Cutting reversal%')
 ),
+stake AS (
+  -- stock takes: the planner's StockTake_AddStock / StockTake_WriteOff files
+  -- ('Stock Take', 'Stock Take <note>', 'ST <note>') and hand corrections
+  -- keyed with the same words. A count sets Sage to the shelf, so cloth cut
+  -- before it is already taken off by the count.
+  SELECT si.Code COLLATE DATABASE_DEFAULT AS StockCode,
+         CAST(h.TransactionDate AS date) AS TakeDate, h.Quantity AS TakeQty, h.TransactionTypeID AS TakeType,
+         LTRIM(RTRIM(h.Reference)) COLLATE DATABASE_DEFAULT AS TakeRef, h.UserName AS TakeUser, h.TransactionHistoryID AS TakeID
+  FROM dbo.TransactionHistory h
+  JOIN dbo.StockItem si ON si.ItemID = h.ItemID
+  WHERE h.TransactionDate >= '2026-06-01'
+    AND h.TransactionTypeID IN (0,3,5,10)
+    AND (h.Reference LIKE 'Stock Take%' OR h.Reference LIKE 'Stock take%' OR h.Reference LIKE 'Stocktake%' OR h.Reference LIKE 'ST %' OR h.Reference LIKE '%stock take%')
+),
 matched AS (
-  SELECT a.*, s.TranDate, s.Qty AS SageQty, s.Times, s.TranID
+  SELECT a.*, s.TranDate, s.Qty AS SageQty, s.Times, s.TranID,
+         t.TakeDate, t.TakeRef, t.TakeQty, t.TakeType
   FROM #app a
   LEFT JOIN sage s ON s.StockCode = a.StockCode AND s.WO = a.WO
+  OUTER APPLY (SELECT TOP 1 x.TakeDate, x.TakeRef, x.TakeQty, x.TakeType
+               FROM stake x WHERE x.StockCode = a.StockCode AND x.TakeDate > a.ActDate
+               ORDER BY x.TakeDate DESC, x.TakeID DESC) t
 ),
 item AS (
   SELECT si.ItemID, si.Code, si.Name, si.StandardCost
@@ -133,7 +161,7 @@ stk AS (
   GROUP BY si.Code
 ),
 miss AS (
-  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL GROUP BY StockCode
+  SELECT StockCode, SUM(Qty) AS MissingQty, COUNT(*) AS MissingLines FROM matched WHERE TranID IS NULL AND TakeDate IS NULL GROUP BY StockCode
 )
 SELECT * FROM (
   /* 0 - app totals per fabric */
@@ -185,10 +213,12 @@ SELECT * FROM (
   WHERE h.TransactionDate >= @from
   UNION ALL
   /* 3 - app export lines with no Sage row at all */
-  SELECT 3, 'MISSING IN SAGE - post it', m.StockCode, m.WO, m.ActDate,
+  SELECT 3, CASE WHEN m.TakeDate IS NULL THEN 'MISSING IN SAGE - post it' ELSE 'ABSORBED BY STOCK TAKE - do not post' END, m.StockCode, m.WO, m.ActDate,
          m.Qty, NULL, NULL, NULL,
-         'file taken, nothing posted', m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
-         ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile, m.StockCode, m.WO)
+         CASE WHEN m.TakeDate IS NULL THEN 'file taken, nothing posted'
+              ELSE 'file taken, nothing posted, but the stock take of ' + CONVERT(nvarchar(10), m.TakeDate, 103) + ' (' + m.TakeRef + ', ' + CAST(m.TakeQty AS nvarchar(20)) + ' m ' + CASE WHEN m.TakeType = 5 THEN 'off' ELSE 'on' END + ') set Sage to the shelf after this cloth was cut - already counted, posting it again doubles it' END,
+         m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
+         CASE WHEN m.TakeDate IS NULL THEN 0 ELSE 1000000 END + ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile, m.StockCode, m.WO)
   FROM matched m WHERE m.TranID IS NULL
   UNION ALL
   /* 4 - in Sage but a different quantity */
@@ -224,12 +254,22 @@ SELECT * FROM (
   SELECT 7, 'FILE SUMMARY', NULL, NULL, MAX(m.ActDate),
          SUM(m.Qty), SUM(CASE WHEN m.TranID IS NOT NULL THEN m.Qty END), NULL, NULL,
          CAST(COUNT(*) AS nvarchar(10)) + ' lines | ' + CAST(SUM(CASE WHEN m.TranID IS NOT NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' in Sage | '
-           + CAST(SUM(CASE WHEN m.TranID IS NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' MISSING = '
-           + CAST(SUM(CASE WHEN m.TranID IS NULL THEN m.Qty ELSE 0 END) AS nvarchar(20)) + ' m',
+           + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate IS NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' MISSING = '
+           + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate IS NULL THEN m.Qty ELSE 0 END) AS nvarchar(20)) + ' m'
+           + CASE WHEN SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate IS NOT NULL THEN 1 ELSE 0 END) > 0
+                  THEN ' | ' + CAST(SUM(CASE WHEN m.TranID IS NULL AND m.TakeDate IS NOT NULL THEN 1 ELSE 0 END) AS nvarchar(10)) + ' absorbed by a stock take (do not post)' ELSE '' END,
          m.ExportFile, m.ExportedAt, NULL, NULL, NULL,
          ROW_NUMBER() OVER (ORDER BY m.ExportedAt, m.ExportFile)
-  FROM (SELECT StockCode, WO, ActDate, Qty, ExportFile, ExportedAt, MAX(TranID) AS TranID
+  FROM (SELECT StockCode, WO, ActDate, Qty, ExportFile, ExportedAt, MAX(TranID) AS TranID, MAX(TakeDate) AS TakeDate
         FROM matched GROUP BY StockCode, WO, ActDate, Qty, ExportFile, ExportedAt) m
   GROUP BY m.ExportFile, m.ExportedAt
+  UNION ALL
+  /* 8 - every stock take since @from, all fabrics */
+  SELECT 8, 'STOCK TAKE', x.StockCode, NULL, x.TakeDate,
+         NULL, x.TakeQty, NULL, x.TakeType,
+         x.TakeRef + ' - ' + CASE WHEN x.TakeType = 5 THEN 'written off' ELSE 'added' END + ' | app lines dated before it are already counted',
+         NULL, NULL, NULL, x.TakeUser, x.TakeID,
+         ROW_NUMBER() OVER (ORDER BY x.TakeDate DESC, x.StockCode)
+  FROM stake x WHERE x.TakeDate >= @from
 ) u
 ORDER BY u.Section, u.SortKey, u.StockCode, u.WO;
