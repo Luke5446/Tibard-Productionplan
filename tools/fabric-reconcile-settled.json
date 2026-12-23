@@ -178,5 +178,11 @@
   "wo": "WO-1775",
   "qty": 11.0,
   "why": "superseded by stock take 22 Dec 2026"
+ },
+ {
+  "code": "LEATHERHIDE",
+  "wo": "WO-2521",
+  "qty": 0.5,
+  "why": "file rejected; superseded by the leather count of 23 Dec 2026 (3 on the shelf, Sage put back to 3)"
  }
 ]
