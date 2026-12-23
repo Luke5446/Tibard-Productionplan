@@ -168,3 +168,9 @@ aprons, OHSTRAPNECKADJL/LC, was 0.021); variant 0610 trim 40 garments a hide =
 0.025 (OHAPP061203DEN, OHAPP0612GD, OHAPP061268, OHAPP0610241); OHSTRAP222/LT
 stays 0.033 a pair (60 straps a hide). Test `tests/test-hides.js`.
 | `templates-2026-12-15.json` | OHAPB0004, the Malverleys honey gold / warm cream printed stripe retail bib apron (OH product on the OHAPP0535 pattern, copied from OHAPP053515DS) out of the costing app: SR0019 raised 17 Nov 2026, approved 3 Dec, converted 15 Dec 2026. Cloth CO2218940/66 (Manchester Manufacturing, £13.05/m, A4) at 0.89 m, marker SR0019002 2.62 m x 3, honey gold 01472 thread, 2 x 30 mm antique brass eyelets, the YKK bronze large round 4-part stud set (4 each) for the detachable striped neck/waist tie, hanger loop, OH labels, no tax tab; Malverleys logo in yellow thread 1971 centre bib. In the app as style `OHAPB0004` with chart `OHAPB0004-MEAS` (15 Dec 2026). |
+
+**23 Dec 2026 — leather running total.** The write-off file no longer takes
+half a hide per order: leather used is added up across the exported orders and
+another half hide goes in only once the halves written off are used up
+(FABRIC.md, "Leather hides"). Lines carry the fraction of a hide as their
+standard. Starts from the count of 23 Dec 2026 (3 hides).
